@@ -567,7 +567,7 @@ function makeOCR(){
   if(dp[M-1]<-1e8)return null;const out=[];let sum=0,n=0;for(let j=M-1;j>0;j=from[j]){const r=pc[j];if(r.p&&!r.dash&&!r.skip){out.unshift(r.p);sum+=r.s;n++}}return {out,mean:n?sum/n:-1}}
  function split(g,w,lab,c,dark){const a=split1(g,w,lab,c,dark,false);if(a&&a.mean>.2)return a.out;const b=split1(g,w,lab,c,dark,true);
   const r=!a?b:!b?a:(b.mean>a.mean?b:a);return r?r.out:[c]}
- function scanPass(g,w,h,dark,best,orient){const m=binarize(g,w,h,dark),{lab,C:raw}=components(m,w,h);
+ function scanPass(g,w,h,dark,best,orient,rx){const PM=rx?.3:.45,DM=rx?.08:.18;const m=binarize(g,w,h,dark),{lab,C:raw}=components(m,w,h);
   const C=[];for(const c of raw){if(c.w<=c.h*1.1)C.push(c);else if(c.w<=c.h*7)C.push(...split(g,w,lab,c,dark))}
   C.sort((a,b)=>a.x0-b.x0);const nx=new Int32Array(C.length).fill(-1),hasPrev=new Uint8Array(C.length);
   for(let i=0;i<C.length;i++){const a=C[i];let bj=-1,bg=1e9;
@@ -579,11 +579,11 @@ function makeOCR(){
   for(let s=0;s<C.length;s++){if(hasPrev[s])continue;const seq=[s];while(nx[seq[seq.length-1]]>=0&&seq.length<40)seq.push(nx[seq[seq.length-1]]);
    if(seq.length<8)continue;
    for(let st=0;st+8<=seq.length;st++){
-    const d=cls(seq[st]),mm=cls(seq[st+1]),gg=cls(seq[st+2]);const pre=[d[CI.D],mm[CI.M],gg[CI.G]];if(Math.min(...pre)<.45)continue;
+    const d=cls(seq[st]),mm=cls(seq[st+1]),gg=cls(seq[st+2]);const pre=[d[CI.D],mm[CI.M],gg[CI.G]];if(Math.min(...pre)<PM)continue;
     for(let n=8;n<=10&&st+n<=seq.length;n++){const W=seq.slice(st,st+n).map(i=>C[i]),H=W.reduce((s,c)=>s+c.h,0)/n,gaps=[];
      for(let i=1;i<n;i++)gaps.push(W[i].x0-W[i-1].x1);
      const inner=gaps.filter((_,i)=>i!==2&&i!==n-4).sort((a,b)=>a-b),gm=inner.length?inner[inner.length>>1]:0;
-     const d1=gaps[2]-gm,d2=gaps[n-4]-gm;if(d1<.18*H||d2<.18*H)continue; // the two dashes leave wider gaps
+     const d1=gaps[2]-gm,d2=gaps[n-4]-gm;if(d1<DM*H||d2<DM*H)continue; // the two dashes leave wider gaps
      if(st+n<seq.length&&gaps.length&&C[seq[st+n]].x0-W[n-1].x1<gaps[n-4]*.9)continue; // code must end at a word break
      const sc=W.map((_,i)=>cls(seq[st+i]));let rb=null,rs=-9;
      for(const r of REG){const v=(sc[n-3][CI[r[0]]]+sc[n-2][CI[r[1]]]+sc[n-1][CI[r[2]]])/3;if(v>rs){rs=v;rb=r}}
@@ -594,12 +594,22 @@ function makeOCR(){
      let free=0;for(let i=0;i<n;i++){let mx=-9;for(const v of sc[i])if(v>mx)mx=v;free+=mx}free/=n;
      let kb=null,ks=-9;for(const k of KNOWN[n]||[]){let v=0,lo=9;for(let i=0;i<n;i++){const x=sc[i][k.ix[i]];v+=x;if(x<lo)lo=x}v/=n;if(lo>=.45&&v>ks){ks=v;kb=k.code}}
      if(kb&&ks>=.62&&free-ks<=.06){if(!best.v||ks+.02>best.v.score)best.v={code:kb,score:ks+.02,orient,dark,box:W,known:true};continue}
-     if(!best.v||total>best.v.score)best.v={code:`DMG-${id}-${rs>=.5?rb:'???'}`,score:total,orient,dark,box:W}}}}}
+     if(!best.v||total>best.v.score)best.v={code:`DMG-${id}-${rs>=.5?rb:'???'}`,score:total,orient,dark,box:W,sc,n,rb,rs}}}}}
+ // Free (partial) reading: a character the reader isn't sure of becomes '?' (stricter when the whole read is weak);
+ // then every code of the same length in the list is scored with the per-character scores, best first.
+ function finish(v){if(v.known||!v.sc)return v;const {sc,n,rb,rs}=v,lim=v.score<.55?.6:.5,top=c=>{let bi=0;for(let k=1;k<NC;k++)if(c[k]>c[bi])bi=k;let sec=-9;for(let k=0;k<NC;k++)if(k!==bi&&c[k]>sec)sec=c[k];return [bi,c[bi],sec]};
+  let id='';for(let i=3;i<n-3;i++){const [bi,b,sec]=top(sc[i]);id+=b>=lim&&b-sec>.015?CH[bi]:'?'}
+  let re='';for(let j=0;j<3;j++){const x=sc[n-3+j][CI[rb[j]]];re+=rs>=.5||rs>=.4&&x>=lim?rb[j]:'?'}
+  const cands=[];for(const k of KNOWN[n]||[]){let t=0;for(let i=0;i<n;i++)t+=sc[i][k.ix[i]];cands.push({c:k.code,s:t/n})}
+  cands.sort((a,b)=>b.s-a.s);return {code:`DMG-${id}-${re}`,score:v.score,orient:v.orient,dark:v.dark,box:v.box,cands:cands.slice(0,6).filter(x=>x.s>=cands[0].s-.08)}}
  // g: grayscale Uint8Array of the straightened cart (about 1000 px wide)
  function read(g,w,h){const best={v:null};
   // left-edge text (upright cart) first, then the bottom and right edges; light-on-dark print last. Stop early on a clear read.
-  for(const dark of [true,false])for(const k of [3,0,1,2]){const r=rotate(g,w,h,k);scanPass(r.g,r.w,r.h,dark,best,k);if(best.v&&best.v.score>=.74&&!best.v.code.includes('?'))return best.v}
-  return best.v&&best.v.score>=.55?best.v:null}
+  // No code found at all: a second, looser pass (weaker D-M-G, narrower dash gaps) so a partial read still comes back.
+  const R=[];for(const dark of [true,false])for(const k of [3,0,1,2])R.push([dark,k]);
+  for(const rx of [false,true]){for(const [dark,k] of R){const r=rotate(g,w,h,k);scanPass(r.g,r.w,r.h,dark,best,k,rx);if(best.v&&best.v.score>=.74&&!best.v.code.includes('?'))return finish(best.v)}
+   if(best.v)break}
+  return best.v&&best.v.score>=.4?finish(best.v):null}
  // codes: list like ['DMG-FK-ESP', ...]; enables snapping to real codes and the real region list.
  function setCodes(codes){KNOWN={};const rs=new Set();for(const c of codes){const m=/^DMG-([A-Z0-9]{2,4})-([A-Z]{3})$/.exec(c);if(!m)continue;rs.add(m[2]);
   const s='DMG'+m[1]+m[2];if([...s].some(ch=>!(ch in CI)))continue;(KNOWN[s.length]=KNOWN[s.length]||[]).push({code:c,ix:[...s].map(ch=>CI[ch])})}
@@ -1160,9 +1170,15 @@ async function importOwned(f){try{const d=JSON.parse(await f.text()),codes=Array
  dirty=true;
  note('Collection loaded',`${OWN_GAMES.size} games · ${OWN_CODES.size} carts`)}catch(e){note('Not a collection file','Pick the .json collection file')}}
 const FLAG=(on,dim)=>`<span class="flag${on?' on':''}${dim?' dim':''}" aria-hidden="true"></span>`;
+// Matches for a partial or unknown code: codes from the list that fit every sure character (? = any), ordered by how well
+// the reader's character scores fit them; then the reader's other close candidates (a sure character may be misread, e.g. O/0, 8/B).
+let lastCands=null,lastCandsFor='';
+function suggest(v){if(BY_CODE.has(v)||!/^DMG-[A-Z0-9?]{2,4}-[A-Z?]{3}$/.test(v))return [];
+ const re=new RegExp('^'+v.replace(/\?/g,'[A-Z0-9]')+'$'),m=ALL_CODES.filter(c=>re.test(c)),rk=v===lastCandsFor&&lastCands||[],S=new Map(rk.map(x=>[x.c,x.s]));
+ if(!rk.length)return v.includes('?')&&m.length<=SUGG_MAX?m:[];
+ const out=rk.map(x=>x.c);for(const c of m)if(!out.includes(c)&&m.length<=SUGG_MAX)out.push(c);return out.slice(0,SUGG_MAX)}
 function showGame(v){const box=$('game'),sg=$('sugg');sg.hidden=true;sg.innerHTML='';
- if(v.includes('?')&&/^DMG-[A-Z0-9?]{2,4}-[A-Z?]{3}$/.test(v)){const re=new RegExp('^'+v.replace(/\?/g,'[A-Z0-9]')+'$'),m=ALL_CODES.filter(c=>re.test(c));
-  if(m.length&&m.length<=8){sg.innerHTML=m.map(c=>`<button class="btn" data-c="${c}">${c}</button>`).join('');sg.hidden=false}}
+ const m=suggest(v);if(m.length){sg.innerHTML=m.map(c=>`<button class="btn" data-c="${c}">${c}</button>`).join('');sg.hidden=false}
  const i=gameIndex(v),exact=BY_CODE.has(v);
  if(i===undefined){box.innerHTML=CODE_RE.test(v)?'<b>'+FLAG(0,1)+'Not in your list</b><div class="sm">No game uses this code. Check it against the label.</div>':v?'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Format: DMG-XX-YYY or DMG-XXX-YYY</div>':'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Shown once the label code is read</div>';return}
  const g=GAMES[i],sfx=v.split('-').pop(),reg=REGIONS[sfx],mine=OWN_GAMES.get(i);
@@ -1180,11 +1196,23 @@ function photoMeta(code){const i=gameIndex(code),g=i===undefined?null:GAMES[i],s
   data:{Code:code,GameID:id,Title:g?g[0]:'',Region:sfx,RegionName:REGIONS[sfx]||'',Year:year,Rotation:String(rot),
    Corners:quad.map(p=>[+(p[0]/src.width).toFixed(4),+(p[1]/src.height).toFixed(4)]),Saved:new Date().toISOString()}}}
 function gameIndex(v){let i=BY_CODE.get(v);if(i===undefined&&CODE_RE.test(v)){const id=v.split('-')[1];i=BY_ID.get(id);if(i===undefined&&id.length===4)i=BY_ID.get(id.slice(0,3))}return i}
-const CODE_RE=/^DMG-[A-Z0-9]{2,4}-[A-Z]{3}$/;
+const CODE_RE=/^DMG-[A-Z0-9]{2,4}-[A-Z]{3}$/,SUGG_MAX=3;
 const fileName=()=>{const v=$('code').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'_');return (v||'cart')+'.jpg'};
-function codeChanged(){saveState('');ownAsk=null;const v=$('code').value.trim().toUpperCase();showGame(v);ownBtn(v);$('code').classList.toggle('bad',!!v&&!CODE_RE.test(v));
+function codeChanged(){saveState('');ownAsk=null;const raw=$('code').value.trim().toUpperCase(),v=raw==='DMG-'?'':raw;showGame(v);ownBtn(v);$('code').classList.toggle('bad',!!v&&!CODE_RE.test(v));
  $('saveMsg').textContent=dl?fileName():'Saving unavailable here'}
-$('code').addEventListener('input',codeChanged);
+// Typing: the field starts with DMG- (always on the label); the second dash goes in by itself once the list says the ID part is complete
+// (every code starting with what was typed has its dash there), or after 4 ID characters (IDs are 2–4 long). Deleting never re-adds it.
+function fmtCode(e){const el=$('code'),del=e&&/^delete/.test(e.inputType||''),end=el.value.length-(el.selectionEnd??el.value.length);
+ let v=el.value.toUpperCase().replace(/[^A-Z0-9?-]/g,'');
+ if(del&&'DMG-'.startsWith(v))v='';
+ else if(v){v=v.startsWith('DMG')?v.slice(3):v;v=v.replace(/^-+/,'');if(v.startsWith('DMG'))v=v.slice(3).replace(/^-+/,''); // DMG typed again by habit
+  v='DMG-'+v.replace(/-{2,}/g,'-');
+  const r=v.slice(4);if(!del&&r&&!r.includes('-')){const P=new Set();for(const c of ALL_CODES){const [,id,rg]=c.split('-');if((id+rg).startsWith(r))P.add(id.length)}
+   const p=P.size===1?[...P][0]:P.size?0:4;if(p&&r.length>p)v='DMG-'+r.slice(0,p)+'-'+r.slice(p);else if(p&&r.length===p&&P.size===1)v+='-'}}
+ if(v!==el.value){el.value=v;const c=Math.max(0,v.length-end);try{el.setSelectionRange(c,c)}catch(x){}}}
+$('code').addEventListener('input',e=>{fmtCode(e);codeChanged()});
+$('code').addEventListener('focus',()=>{const el=$('code');if(!el.value){el.value='DMG-';setTimeout(()=>{try{el.setSelectionRange(4,4)}catch(x){}},0)}});
+$('code').addEventListener('blur',()=>{if($('code').value==='DMG-'){$('code').value='';codeChanged()}});
 // Add / remove the current code (exact regional variant) to the collection on this phone.
 // Add image: keeps the current photo in the app as this code's photo (replaces an older one). Does not change ownership; an owned cart moves to the front of Recently added.
 function imgBtn(){const b=$('addImg'),v=$('code').value.trim().toUpperCase();b.disabled=!(lastBlob&&BY_CODE.has(v)&&(!scanEd||v===scanEd));b.classList.remove('saved');b.dataset.s=''}
@@ -1230,7 +1258,7 @@ let saveTimer=0;function saveState(st){const b=$('save');clearTimeout(saveTimer)
 let manual=false,rcT=0,pending=false,codeVisible=false,ocrW=null,ocrJob=0;
 function scheduleRead(){pending=true;clearTimeout(rcT);if(codeVisible)rcT=setTimeout(readCode,350)}
 new IntersectionObserver(es=>{codeVisible=es.some(e=>e.isIntersecting);if(codeVisible&&pending)scheduleRead()},{threshold:.4}).observe($('codeBox'));
-$('code').addEventListener('input',()=>{manual=!!$('code').value.trim()});
+$('code').addEventListener('input',()=>{manual=!!$('code').value.trim().replace(/^DMG-?/,'')});
 // The worker gets the photo's pixels once per photo, then does the straightening, greyscale and OCR itself:
 // the page only sends the 4 corners, so nothing heavy runs on the main thread.
 let srcVer=0,sentVer=-1;
@@ -1239,7 +1267,7 @@ function ocrWorker(){if(ocrW)return ocrW;try{
 onmessage=e=>{const d=e.data;if(d.type==='src'){S={p:new Uint8ClampedArray(d.buf),w:d.w,h:d.h};return}
  let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,d.Q,W,H,px,true);const g=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H)}catch(x){}
- postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient}})}`;
+ postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient,cands:r.cands||null}})}`;
  ocrW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})));sentVer=-1}catch(e){ocrW=null}return ocrW}
 function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=false;reading=true;note('Reading the code…');
  const jr=rot,Q=[0,1,2,3].map(i=>quad[(i+jr)%4]),job=++ocrJob,wk=ocrWorker();
@@ -1254,7 +1282,7 @@ function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=
   // A failed or unknown re-read (corners moved, Auto-detect) never replaces a known code already read from this photo.
   else if((!r||!r.known)&&BY_CODE.has($('code').value.trim().toUpperCase()))codeChanged();
   else if(!r)note('Code not found','Try a sharper, closer photo, or type it in');
-  else{$('code').value=r.code;codeChanged();if(r.code.includes('?'))note('Partly read','Pick a match below or fill in the ? by hand');
+  else{lastCands=r.cands;lastCandsFor=r.code;$('code').value=r.code;codeChanged();if(r.code.includes('?'))note('Partly read',$('sugg').hidden?'Fill in the ? by hand':'Pick a match below or fill in the ? by hand');
    // Upright cart (ridge on top): the code runs down the left side, read top to bottom (label art upright). Once a real code is read,
    // turn the picture that way and keep it (Rotate 90° overrides). orient = quarter turns clockwise that put the code flat at the bottom.
    if(r.known&&!userRot){codeRot=true;const nr=(jr+7-(r.orient||0))%4;if(nr!==rot){rot=nr;noRead=true;render()}}}
