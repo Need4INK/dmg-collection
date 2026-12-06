@@ -291,6 +291,11 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 #lum:disabled{opacity:.4}
 #gRow.ed{margin-right:0} /* editing: no + button, the two buttons share the full width */
 .vr .phi{flex:none;width:22px;display:grid;place-items:center;margin-left:-2px;color:#4a4651}.vr .phi.y{color:#d8d4dc}.vr .phi svg{display:block}
+/* Scanner code row split (v103, option B): code field fits the longest code (12 chars), zoom of the printed code from the photo fills the rest */
+.coderow{grid-template-columns:156px minmax(0,1fr);gap:8px}
+.zm{position:relative;border-radius:10px;border:1px solid var(--line);background:var(--bg);overflow:hidden}
+.zm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zm.e{border-style:dashed;border-color:#3a3640}.zm.e canvas{display:none}
 </style>
 </head>
 <body>
@@ -419,7 +424,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
   </div>
   <div class="codebox" id="codeBox">
     <div class="cbh"><label for="code">Label code</label><button class="sw" id="enS" role="switch" aria-checked="false" disabled>English game<i></i></button></div>
-    <div class="coderow"><input id="code" placeholder="DMG-…" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <div class="coderow"><input id="code" placeholder="DMG-…" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="zm e" id="zm" aria-hidden="true"><canvas id="zmC"></canvas></div></div>
     <div class="game" id="game"><b class="ph"><span class="flag dim" aria-hidden="true"></span>No game yet</b><div class="sm">Shown once the label code is read</div></div>
     <div class="sugg" id="sugg" hidden></div>
   </div>
@@ -952,7 +957,7 @@ async function onPick(e){const inp=e.target,fs=[...inp.files],f=fs[0];inp.value=
   let im=img,iw=img.naturalWidth,ih=img.naturalHeight;while(iw>src.width*2){const t=document.createElement('canvas');t.width=Math.ceil(iw/2);t.height=Math.ceil(ih/2);
    const tc=t.getContext('2d');tc.imageSmoothingEnabled=true;tc.imageSmoothingQuality='high';tc.drawImage(im,0,0,t.width,t.height);im=t;iw=t.width;ih=t.height}
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,0,0,src.width,src.height);srcData=c.getImageData(0,0,src.width,src.height).data;
-  URL.revokeObjectURL(url);$('code').value='';manual=false;ocrJob++;srcVer++;reading=false;pending=false;codeChanged();$('codeBox').hidden=false;$('empty').style.display='none';view.style.display='block';for(const id of ['auto','reset','flip','lum'])$(id).disabled=false;setLum(0);
+  URL.revokeObjectURL(url);$('code').value='';showZoom(null);manual=false;ocrJob++;srcVer++;reading=false;pending=false;codeChanged();$('codeBox').hidden=false;$('empty').style.display='none';view.style.display='block';for(const id of ['auto','reset','flip','lum'])$(id).disabled=false;setLum(0);
   const done=prior||(img.naturalWidth===OW&&img.naturalHeight===OH);
   if(done){const w=src.width,h=src.height;quad=[[0,0],[w,0],[w,h],[0,h]];rot=0;userRot=true;layout();fitPhoto();status('',true);draw();render();
    if(prior&&CODE_RE.test(prior.code)){$('code').value=prior.code;manual=true;codeChanged()}}
@@ -1262,27 +1267,42 @@ $('code').addEventListener('input',()=>{manual=!!$('code').value.trim().replace(
 // The worker gets the photo's pixels once per photo, then does the straightening, greyscale and OCR itself:
 // the page only sends the 4 corners, so nothing heavy runs on the main thread.
 let srcVer=0,sentVer=-1;
+// Code zoom (right half of the code row): the printed code cut from the straightened photo the reader used, turned flat,
+// padded above/below to the box's shape so the whole code always fits (no scrolling). Runs in the reader's worker.
+function codeZoom(px,w,h,r,ar){const b=r.box;if(!b||!b.length)return null;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ for(const c of b){if(c.x0<x0)x0=c.x0;if(c.x1>x1)x1=c.x1;if(c.y0<y0)y0=c.y0;if(c.y1>y1)y1=c.y1}
+ const th=y1-y0+1,m=Math.max(4,th*.45);let cw=x1-x0+1+2*m,ch=th+2*m;ar=ar>1?ar:3.7;if(cw/ch>ar)ch=cw/ar;else cw=ch*ar;
+ const W=Math.max(1,Math.round(cw)),H=Math.max(1,Math.round(ch)),ox=(x0+x1)/2-W/2,oy=(y0+y1)/2-H/2,k=r.orient||0,o=new Uint8ClampedArray(W*H*4);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const rx=Math.round(ox+x),ry=Math.round(oy+y);let sx,sy; // rotated (flat code) coords -> straightened image
+  if(k===1){sx=ry;sy=h-1-rx}else if(k===2){sx=w-1-rx;sy=h-1-ry}else if(k===3){sx=w-1-ry;sy=rx}else{sx=rx;sy=ry}
+  sx=sx<0?0:sx>=w?w-1:sx;sy=sy<0?0:sy>=h?h-1:sy;const i=(sy*w+sx)*4,j=(y*W+x)*4;o[j]=px[i];o[j+1]=px[i+1];o[j+2]=px[i+2];o[j+3]=255}
+ return {w:W,h:H,p:o}}
+function zmAR(){const z=$('zm');return z.clientWidth&&z.clientHeight?z.clientWidth/z.clientHeight:3.7}
+function showZoom(z){const el=$('zm'),c=$('zmC');if(!z){el.classList.add('e');return}
+ const t=document.createElement('canvas');t.width=z.w;t.height=z.h;t.getContext('2d').putImageData(new ImageData(z.p,z.w,z.h),0,0);
+ const d=Math.min(3,window.devicePixelRatio||1),W=Math.round(el.clientWidth*d)||z.w,H=Math.round(el.clientHeight*d)||z.h;c.width=W;c.height=H;
+ const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(t,0,0,W,H);el.classList.remove('e')}
 function ocrWorker(){if(ocrW)return ocrW;try{
  const js=`const DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});${homog.toString()}${warp.toString()}let S=null;
 onmessage=e=>{const d=e.data;if(d.type==='src'){S={p:new Uint8ClampedArray(d.buf),w:d.w,h:d.h};return}
  let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,d.Q,W,H,px,true);const g=new Uint8Array(W*H);
-  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H)}catch(x){}
- postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient,cands:r.cands||null}})}`;
+  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,d.ar)}catch(x){}
+ postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient,cands:r.cands||null,zoom:r.zoom||null}})};`+codeZoom.toString();
  ocrW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})));sentVer=-1}catch(e){ocrW=null}return ocrW}
 function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=false;reading=true;note('Reading the code…');
  const jr=rot,Q=[0,1,2,3].map(i=>quad[(i+jr)%4]),job=++ocrJob,wk=ocrWorker();
  if(wk){wk.onmessage=e=>{if(e.data.id===job)done(e.data.r)};wk.onerror=()=>{ocrW=null;done(null,true)};
   if(sentVer!==srcVer){const buf=srcData.slice().buffer;wk.postMessage({type:'src',buf,w:src.width,h:src.height},[buf]);sentVer=srcVer}
-  wk.postMessage({type:'read',id:job,Q})}
+  wk.postMessage({type:'read',id:job,Q,ar:zmAR()})}
  else setTimeout(()=>{let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(srcData,src.width,src.height,Q,W,H,px,true);const g=new Uint8Array(W*H);
-  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H)}catch(e){}done(r)},30);
+  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,zmAR())}catch(e){}done(r)},30);
  function done(r,err){reading=false;
   if(manual)codeChanged();
   else if(err)note('Could not read the code','Type it in by hand');
   // A failed or unknown re-read (corners moved, Auto-detect) never replaces a known code already read from this photo.
   else if((!r||!r.known)&&BY_CODE.has($('code').value.trim().toUpperCase()))codeChanged();
-  else if(!r)note('Code not found','Try a sharper, closer photo, or type it in');
-  else{lastCands=r.cands;lastCandsFor=r.code;$('code').value=r.code;codeChanged();if(r.code.includes('?'))note('Partly read',$('sugg').hidden?'Fill in the ? by hand':'Pick a match below or fill in the ? by hand');
+  else if(!r){showZoom(null);note('Code not found','Try a sharper, closer photo, or type it in')}
+  else{lastCands=r.cands;lastCandsFor=r.code;$('code').value=r.code;showZoom(r.zoom);codeChanged();if(r.code.includes('?'))note('Partly read',$('sugg').hidden?'Fill in the ? by hand':'Pick a match below or fill in the ? by hand');
    // Upright cart (ridge on top): the code runs down the left side, read top to bottom (label art upright). Once a real code is read,
    // turn the picture that way and keep it (Rotate 90° overrides). orient = quarter turns clockwise that put the code flat at the bottom.
    if(r.known&&!userRot){codeRot=true;const nr=(jr+7-(r.orient||0))%4;if(nr!==rot){rot=nr;noRead=true;render()}}}
@@ -1346,7 +1366,7 @@ function loadThumbs(root){root.querySelectorAll('img[data-c]').forEach(im=>lazy.
 
 // ---- navigation: one screen at a time; the round button opens the scanner (+) and closes it (×) ----
 // Leaving the scanner empties it: next time it opens blank, like the first time.
-function clearScan(){scanEd=null;src=null;srcData=null;quad=null;rot=0;lastBlob=null;manual=false;ocrJob++;srcVer++;reading=false;pending=false;clearTimeout(rcT);ownAsk=null;
+function clearScan(){showZoom(null);scanEd=null;src=null;srcData=null;quad=null;rot=0;lastBlob=null;manual=false;ocrJob++;srcVer++;reading=false;pending=false;clearTimeout(rcT);ownAsk=null;
  view.style.display='none';$('empty').style.display='';for(const id of ['auto','reset','flip','save','lum'])$(id).disabled=true;setLum(0);wraw=null;
  if(outURL){URL.revokeObjectURL(outURL);outURL=null}$('outImg').src=PLACE;$('outMeta').innerHTML=`<b>${OW}×${OH}</b> · –`;
  $('code').value='';codeChanged();status('')}
