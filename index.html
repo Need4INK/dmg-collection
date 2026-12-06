@@ -1251,6 +1251,8 @@ function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=
  function done(r,err){reading=false;
   if(manual)codeChanged();
   else if(err)note('Could not read the code','Type it in by hand');
+  // A failed or unknown re-read (corners moved, Auto-detect) never replaces a known code already read from this photo.
+  else if((!r||!r.known)&&BY_CODE.has($('code').value.trim().toUpperCase()))codeChanged();
   else if(!r)note('Code not found','Try a sharper, closer photo, or type it in');
   else{$('code').value=r.code;codeChanged();if(r.code.includes('?'))note('Partly read','Pick a match below or fill in the ? by hand');
    // Upright cart (ridge on top): the code runs down the left side, read top to bottom (label art upright). Once a real code is read,
