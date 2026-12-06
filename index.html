@@ -530,7 +530,7 @@ function makeOCR(){
  const bin=atob(T.b64),tm=[];
  for(let f=0;f<T.fonts;f++)for(let c=0;c<NC;c++){const k=f*NC+c,v=new Float32Array(N);
   for(let i=0;i<N;i+=2){const b=bin.charCodeAt((k*N+i)>>1);v[i]=(b>>4)*17;v[i+1]=(b&15)*17}
-  tm.push({c,v:norm(v),a:T.aspect[k]})}
+  tm.push({c,v:norm(v),a:T.aspect[k],f})}
  const CI=Object.fromEntries([...CH].map((c,i)=>[c,i]));
 
  function rotate(g,w,h,k){if(!k)return {g,w,h};const W=k%2?h:w,H=k%2?w:h,o=new Uint8Array(W*H);
@@ -550,13 +550,14 @@ function makeOCR(){
     if(x>0&&m[p-1]&&!lab[p-1]){lab[p-1]=L;st[sp++]=p-1}if(x<w-1&&m[p+1]&&!lab[p+1]){lab[p+1]=L;st[sp++]=p+1}if(y>0&&m[p-w]&&!lab[p-w]){lab[p-w]=L;st[sp++]=p-w}if(y<h-1&&m[p+w]&&!lab[p+w]){lab[p+w]=L;st[sp++]=p+w}}
    const cw=x1-x0+1,chh=y1-y0+1;if(chh>=9&&chh<=80&&a>=12&&cw<=chh*6)C.push({id:L,x0,y0,x1,y1,w:cw,h:chh})}
   return {lab,C}}
- // Glyph -> 16x20 vector (only the component's own pixels), then best score per character.
- function classify(g,w,lab,c,dark){const v=new Float32Array(N),S=4;
+// Glyph -> 16x20 vector (only the component's own pixels), then best score per character. Font 5 = the real label print
+// (averaged from real cart photos); "base" leaves it out when judging where to split touching glyphs (it made W read as VV).
+ function classify(g,w,lab,c,dark,base){const v=new Float32Array(N),S=4;
   for(let v_=0;v_<GH;v_++)for(let u=0;u<GW;u++){let s=0;for(let j=0;j<S;j++)for(let i=0;i<S;i++){
    const x=Math.min(c.x1,c.x0+Math.floor((u+(i+.5)/S)*c.w/GW)),y=Math.min(c.y1,c.y0+Math.floor((v_+(j+.5)/S)*c.h/GH)),p=y*w+x;
    if(lab[p]===c.id)s+=dark?255-g[p]:g[p]}v[v_*GW+u]=s/(S*S)}
   const n=norm(v),sc=new Float32Array(NC).fill(-1);if(!n)return sc;const a=c.w/c.h;
-  for(const t of tm){let d=0;for(let i=0;i<N;i++)d+=n[i]*t.v[i];d-=.22*Math.abs(Math.log(a/t.a));if(d>sc[t.c])sc[t.c]=d}return sc}
+  for(const t of tm){if(base&&t.f>=4)continue;let d=0;for(let i=0;i<N;i++)d+=n[i]*t.v[i];d-=.22*Math.abs(Math.log(a/t.a));if(d>sc[t.c])sc[t.c]=d}return sc}
  // Touching glyphs (and dashes stuck to them): try cuts at thin columns, keep the split whose pieces read best.
  function split1(g,w,lab,c,dark,ext){const col=new Int32Array(c.w),H=c.h;
   for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++)if(lab[y*w+x]===c.id)col[x-c.x0]++;
@@ -566,7 +567,7 @@ function makeOCR(){
   const piece=(i,j)=>{const a0=c.x0+B[i],a1=c.x0+B[j]-1;let b0=1e9,b1=-1;for(let y=c.y0;y<=c.y1;y++)for(let xx=a0;xx<=a1;xx++)if(lab[y*w+xx]===c.id){if(y<b0)b0=y;if(y>b1)b1=y}
    if(b1<0)return {skip:true,s:0};const p={id:c.id,x0:a0,y0:b0,x1:a1,y1:b1,w:a1-a0+1,h:b1-b0+1};
    const mid=(b0+b1)/2-c.y0;if(p.h<.35*H&&mid>.3*H&&mid<.7*H&&p.w>=.15*H&&p.w<=.8*H)return {dash:true,s:.3,p}; // a dash
-   if(p.h<.75*H||p.w>1.35*H||p.w<.08*H)return null;const sc=classify(g,w,lab,p,dark);let m=-9;for(const v of sc)if(v>m)m=v;return {s:m-.55,p}};
+   if(p.h<.75*H||p.w>1.35*H||p.w<.08*H)return null;const sc=classify(g,w,lab,p,dark,1);let m=-9;for(const v of sc)if(v>m)m=v;return {s:m-.55,p}};
   const dp=new Float64Array(M).fill(-1e9),from=new Int32Array(M).fill(-1),pc=new Array(M);dp[0]=0;
   for(let j=1;j<M;j++)for(let i=j-1;i>=0;i--){if(B[j]-B[i]>1.4*H)break;if(dp[i]<-1e8)continue;const r=piece(i,j);if(!r)continue;const v=dp[i]+r.s;if(v>dp[j]){dp[j]=v;from[j]=i;pc[j]=r}}
   if(dp[M-1]<-1e8)return null;const out=[];let sum=0,n=0;for(let j=M-1;j>0;j=from[j]){const r=pc[j];if(r.p&&!r.dash&&!r.skip){out.unshift(r.p);sum+=r.s;n++}}return {out,mean:n?sum/n:-1}}
