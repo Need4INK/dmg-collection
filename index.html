@@ -972,13 +972,39 @@ $('file').addEventListener('change',onPick);
 // worker: it searches the whole photo for the DMG cart reference (outline, notch, ridges, banner, label window, arrow),
 // fits the 4 corners, picks the upright orientation and snaps each side onto the cart's face edge (not its shadow or side wall).
 // Its corners come back as TL,TR,BR,BL of the upright cart. Corners moved by hand meanwhile are kept.
+// Detector v0.2 (dmg-detect.js, from the detection test bench): same matcher and template as below, plus extra
+// candidate outlines (colour regions, edge regions, full-angle search), scale-aware fitting, side edges taken from the
+// square upper part of the cart (the lower sides are bevelled), and a confidence: detected / uncertain / not_found.
+// Open the app with ?detector=old to use the previous matcher for comparison.
+const NEWDET=!/[?&]detector=old\b/.test(location.search);
+let det2W=null,det2Job=0;
+function det2Worker(){if(det2W!==null)return det2W;try{det2W=new Worker('dmg-detect-worker.js');det2W.onerror=()=>{det2W=false}}catch(e){det2W=false}return det2W}
+function loadDet2(){return window.DMGDetect?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='dmg-detect.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function runDetect(){if(!NEWDET)return runDetectOld();status('Looking for the cart…');setTimeout(()=>{
+ // instant rough outline first (quick border-colour outline), as before
+ const s=Math.min(1,MAXDET/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
+ const t=document.createElement('canvas');t.width=w;t.height=h;const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(src,0,0,w,h);
+ let q=null;try{q=detectCore(tc.getImageData(0,0,w,h).data,w,h)}catch(e){q=null}
+ if(q){quad=q.q.map(p=>[p[0]/s,p[1]/s]);fitQuad()}else{quad=inset();fitPhoto()}
+ status('Looking for the cart…');
+ userRot=codeRot=false;rot=q&&q.cut>=0?(q.cut+3)%4:0;if(!(q&&q.cut>=0))longUp();
+ draw();render();
+ const job=++det2Job,mySrc=src,snap=JSON.stringify(quad);
+ const done=r=>{if(job!==det2Job||src!==mySrc||JSON.stringify(quad)!==snap)return; // a new photo, or corners moved by hand meanwhile
+  if(!r||!r.cornersPx||r.status==='not_found'){status(q?'Not sure this is a cart. Drag the 4 corners onto it.':'Cart not found. Drag the 4 corners onto it.');return}
+  quad=r.cornersPx.map(p=>p.slice());rot=0;userRot=codeRot=false;fitQuad();
+  status(r.status==='detected'?'Cart found · drag corners · pinch to zoom':'Check the corners · drag to fix',r.status==='detected');draw();render()};
+ const img={data:srcData.slice(),width:src.width,height:src.height},wk=det2Worker();
+ if(wk){wk.onmessage=e=>{if(e.data.id===job)done(e.data.r)};wk.postMessage({id:job,img},[img.data.buffer])}
+ else loadDet2().then(()=>setTimeout(()=>{let r=null;try{r=DMGDetect.detectCartridge(img,{})}catch(e){}done(r)},30)).catch(()=>runDetectOld());
+ },30);}
 let detW=[],detJob=0;
 // two workers: the matcher runs at its two working sizes at the same time (same result as one after the other, about half the wait)
 function detWorkers(){if(detW.length)return detW;try{
  const js=`${homog.toString()}const CART_REF=${JSON.stringify(CART_REF)};const FIT=(${makeFit.toString()})(CART_REF,homog);
 onmessage=e=>{const d=e.data;let r=null;try{r=FIT.findAt(d.g,d.w,d.h,d.seeds,d.ws)}catch(x){}postMessage({id:d.id,r})}`;
  const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));detW=[new Worker(url),new Worker(url)]}catch(e){detW=[]}return detW}
-function runDetect(){status('Looking for the cart…');setTimeout(()=>{
+function runDetectOld(){status('Looking for the cart…');setTimeout(()=>{
  const s=Math.min(1,MAXDET/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
  const t=document.createElement('canvas');t.width=w;t.height=h;const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(src,0,0,w,h);
  let q=null;try{q=detectCore(tc.getImageData(0,0,w,h).data,w,h)}catch(e){q=null}
