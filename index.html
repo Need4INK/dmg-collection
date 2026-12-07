@@ -625,14 +625,17 @@ function makeOCR(){
 const OCR=makeOCR();
 // OCR END
 // CART FIT START
-// DMG cart reference (built from 6 straight scans): 1400 edge points [u,v,angle,weight] + 220 plain-plastic points [u,v]
+// Cart matcher (makeFit + CART_REF, edge template from straight scans) with the detector v0.2 extensions marked [new],
+// then makeDetector(): the v0.2 pipeline around it (extra candidate outlines, scale-aware fitting, side edges from the
+// square upper part because the lower sides are bevelled, confidence: detected / uncertain / not_found).
+// Uses detectCore, hull, area4, order, morph and homog from the CORE section. Source of truth for the detection test bench.
 const CART_REF={p:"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",f:"3lhuzSIkUYZQRm/HyK9fMkYeBaAUzVGGDs5/STZ0hSVeGkqwFM11hcIz8zRGHi97jo9uzQhSk8Y0IX1VIMvGTUab2srKhfAoMshHwlZFIskcopPGNCHuUl6XPScIz8ZrCM/ayryxRsietl44QB+4v1Ic5oJMHQeUWBsEpizJxk0oI8dHWBv+yW6+hxnkV2AsKCPnfBajksw6IKBaLMn+yV4aElIiJCW3njmoKsKwXzI0Ibi/MsiafjQhubm2NUbIRMX+yaaLb8dAnG7NWBvsXnCURshKxCPDJk2FJf4pt8UOUSLJTB0wdTJLkswyyEykLMl8W+aqb8dGHlCMlI5GyCIkLI1MHVlWQB/FcV4aWlDSWqgqCM8opW6+/skun2EmCM/Ed5K4/slWRW/HUhycckYenJBMHQSmUhySzOypXjgun6U8DlHwKCzJ62R0QBkoOiAGmthZbs2ettrKqjf+ySDLAL40IelwZmxhJhwl6HYazOpqPkn+yTogDXD+KSLJRh7rZF6XYSYooIUlLiJ8WxrML3tAH7bLKCMKgmJDPScoIwiOjo+FJXaTYSbmLZPG6lbMKSIkJ6vSWoQrdpNvxxTNyF8IzwOsLEzayiDLwoNMHVKAXhonq/ZU8Cg6IAWgDs6XrhTNMW/cgvAoLiJ/SUCctsuyiW7NHCWYihaj/smUjpLMQB/gpkYecKMcJZyQRMVuzTLIT5I+xhRGRptuzWqV/smSuG7N3liTxiIkC3w4x7i//qZGyIy59C5eGgOsuIg9Jy4iE0wsyVtKLiJ7YW5BhSUuIri/UMO2y1BGkswiJHWFOiAbHFgburOkOG7NvLEiyRRQ/slYG6NINJ5GyCbKm3ggy6FU6IAWOrpePSd0QIUlaL+3xUrEb8fCsEbIWBt9VSbK53wazCilmLeHGbyxhCsIz7utQB+hVPZUb8csyf/DAH2lPIRnhSUiJDFvGHk9J/p9pTwyyAG4OiDBiciv8zRsa6U8kjsiyVxEk8YuInGdLiIQXjQhKpkMe9rKSsS3xRwlmn7cgqgq+n1uzW5Bk8Y0IZuWqrRGyEwdCoIoI3WFWJgiyTLIArLMW6gqej9vx2SWpTxGHnd5NJ49J0Ye6HbmqpLMMsjFcUya/skgy6NILMl6ZyDLf0nyqBkoUhydbCIkk8Y6IN24CiiSzA=="};
 function makeFit(REF,homog){
  const b64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new DataView(u.buffer)};
  const PTS=[],FLAT=[];{const d=b64(REF.p);for(let o=0;o<d.byteLength;o+=6){const a=d.getUint8(o+4)/255*2*Math.PI-Math.PI;PTS.push([d.getUint16(o,true)/50000-.1,d.getUint16(o+2,true)/50000-.1,Math.cos(a),Math.sin(a),d.getUint8(o+5)/255])}
   const f=b64(REF.f);for(let o=0;o<f.byteLength;o+=4)FLAT.push([f.getUint16(o,true)/50000-.1,f.getUint16(o+2,true)/50000-.1])}
  const R=1132/994;const T={};const tm=(k,t0)=>{T[k]=(T[k]||0)+Date.now()-t0};
- let NPK=3,OFFS=[-5,0,5],SCL=1.15,STEP=.045,DIL=.025,SLVS=[180,300],NPRE=12,SQ=[1,.72],LAM=1,USEOFF=false,SLV=260;const FL=new Float32Array(FLAT.flatMap(p=>[p[0],p[1]*R]));
+ let UPSIDES=false,SWEEP=0,SMIN=.25,NPK=3,OFFS=[-5,0,5],SCL=1.15,STEP=.045,DIL=.025,SLVS=[180,300],NPRE=12,SQ=[1,.72],LAM=1,USEOFF=false,SLV=260;const FL=new Float32Array(FLAT.flatMap(p=>[p[0],p[1]*R]));
  // points: canonical X=u, Y=v*R (cart width = 1); n normal; w weight. Sorted strongest first, then spread out.
  const all=PTS.map(p=>({x:p[0],y:p[1]*R,nx:p[2],ny:p[3]/1,w:p[4]}));
  function subset(n){const step=all.length/n,o=[];for(let i=0;i<n;i++)o.push(all[Math.floor(i*step)]);return o}
@@ -714,7 +717,12 @@ function makeFit(REF,homog){
   const vs=[],us=[];for(let v=.2;v<=.95;v+=.01)if(v<.38||v>.46)vs.push(v);for(let u=.08;u<=.92;u+=.01)us.push(u);
   const sides={};
   {const p=[];for(const v of vs){const i=first(.92,v,st,0,100);if(i>0)p.push([v,.92+i*st-st])}sides.R=p.length>vs.length*.5?fitLine(p):null}
+  // [new] the STL shells show the lower ~60% of each side is a rounded bevel (~1.8 mm): its crease reads as the edge there.
+  // Only the square upper part (v .20-.38, below the grip grooves) gives the true outline: offset-only fit, slope from the frame.
+  if(UPSIDES){const off=(u0,du)=>{const p=[];for(let v=.2;v<=.381;v+=.01){const i=first(u0,v,du,0,100);if(i>0)p.push(u0+(i-1)*du)}if(p.length<10)return null;p.sort((x,y)=>x-y);const m=p[p.length>>1],q=p.filter(x=>Math.abs(x-m)<.008);return q.length>=8?{a:q.reduce((t,x)=>t+x,0)/q.length,b:0,n:q.length}:null};
+   sides.R=off(.92,st);}
   {const p=[];for(const v of vs){const i=first(.08,v,-st,0,100);if(i>0)p.push([v,.08-i*st+st])}sides.L=p.length>vs.length*.5?fitLine(p):null}
+  if(UPSIDES){const p=[];for(let v=.2;v<=.381;v+=.01){const i=first(.08,v,-st,0,100);if(i>0)p.push(.08-(i-1)*st)}if(p.length>=10){p.sort((x,y)=>x-y);const m=p[p.length>>1],q=p.filter(x=>Math.abs(x-m)<.008);sides.L=q.length>=8?{a:q.reduce((t,x)=>t+x,0)/q.length,b:0,n:q.length}:null}else sides.L=null}
   {const p=[],uu=us.filter(u=>u<.37||u>.63);for(const u of uu){const i=first(u,.905,0,st/R*1,110);if(i>0)p.push([u,.905+i*st/R-st/R])}sides.B=p.length>uu.length*.5?fitLine(p):null}
   if(TMODE==='left'||TMODE==='both'){ // plain strip left of the banner, above the ridges: offset only, slope from the frame
    const p=[];for(let u=.035;u<=.165;u+=.006){const i=first(u,.055,0,-st/R,140);if(i>0)p.push(.055-i*st/R+st/R)}
@@ -822,8 +830,9 @@ function makeFit(REF,homog){
   const ad=l.ax.map(Math.abs),bd=l.ay.map(Math.abs),DD={};
   const getD=r=>DD[r]||(DD[r]={w:l.w,h:l.h,dx:maxf(ad,l.w,l.h,r),dy:maxf(bd,l.w,l.h,r),mn:l.mn});
   const dl=dirs(L[Math.max(0,li-1)]),A=[];for(const d of dl)for(const o of OFFS)for(let q=0;q<4;q++)A.push((d+o+q*90)*Math.PI/180);
+  if(SWEEP)for(let a=0;a<360;a+=SWEEP){const r=a*Math.PI/180;if(A.every(x=>Math.abs(((x-r)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI)>SWEEP*Math.PI/360))A.push(r)} // [new] full sweep: the dominant edge direction may be the background's
   let c1=[],thr=-9;const RT={};const keep=c=>{c1.push(c);if(c1.length>6000){c1.sort((p,q)=>q[0]-p[0]);c1.length=1500;thr=c1[1499][0]}};
-  for(let s=md*.25;s<=Math.max(l.w,l.h)*.9;s*=SCL){const r=Math.max(1,Math.min(6,Math.round(s*DIL))),D=getD(r),st=Math.max(1,s*STEP);
+  for(let s=md*SMIN;s<=Math.max(l.w,l.h)*.9;s*=SCL){const r=Math.max(1,Math.min(6,Math.round(s*DIL))),D=getD(r),st=Math.max(1,s*STEP);
    for(const q of SQ)for(const a of A){const Tk=a+'_'+q,TT=RT[Tk]||(RT[Tk]=rot(S1,F1,a,q));
     for(let cy=s*.25*q;cy<l.h-s*.25*q;cy+=st*q)for(let cx=s*.25;cx<l.w-s*.25;cx+=st){const v=fScore(D,TT,cx,cy,s);if(v>thr)keep([v,cx,cy,s,a,r,q])}}}
   tm('s1',T0);T0=Date.now();c1.sort((p,q)=>q[0]-p[0]);c1=c1.slice(0,1500).map(c=>{const D=getD(c[5]);c[0]=sScore(D,S2,FL,c[1],c[2],c[3],Math.cos(c[4]),Math.sin(c[4]),c[6]);return c});
@@ -922,9 +931,313 @@ function makeFit(REF,homog){
  function simAt(L,Q){const li=L.findIndex(l=>Math.max(l.w,l.h)<=150),l=L[li],sc=2**li;const cx=Q.reduce((a,p)=>a+p[0],0)/4/sc,cy=Q.reduce((a,p)=>a+p[1],0)/4/sc;
   const a=Math.atan2(Q[1][1]-Q[0][1]+Q[2][1]-Q[3][1],Q[1][0]-Q[0][0]+Q[2][0]-Q[3][0]),s=(Math.hypot(Q[1][0]-Q[0][0],Q[1][1]-Q[0][1])+Math.hypot(Q[2][0]-Q[3][0],Q[2][1]-Q[3][1]))/2/sc;
   const ad=l.ax.map(Math.abs),bd=l.ay.map(Math.abs);let best=-9;for(const r of [1,2,3]){const D={w:l.w,h:l.h,dx:maxf(ad,l.w,l.h,r),dy:maxf(bd,l.w,l.h,r),mn:l.mn};best=Math.max(best,sScore(D,S2,FL,cx,cy,s,Math.cos(a),Math.sin(a)))}return best}
- return {findAt,WSS,findBest,setR:(v,t)=>{RIMW=v;if(t)RT0=t},setS:v=>{SLV=v},T,simAt,dirs,judge,quarter,lev:level,set:(l,u)=>{LAM=l;USEOFF=u},prep,coarse,search,refine,find,R,quadScore,P:{P150,P400,PALL}}}
+ return {setUpSides:v=>{UPSIDES=v},setRidge:v=>{RIDGE=v},snap,sane,relabel,simQuad,dirs,setMode:(m)=>{MODE=m},setSearch:(o)=>{if(o.scaleMin)SMIN=o.scaleMin;if(o.fullSweep!==undefined)SWEEP=o.fullSweep;if(o.npk)NPK=o.npk},findAt,WSS,findBest,setR:(v,t)=>{RIMW=v;if(t)RT0=t},setS:v=>{SLV=v},T,simAt,dirs,judge,quarter,lev:level,set:(l,u)=>{LAM=l;USEOFF=u},prep,coarse,search,refine,find,R,quadScore,P:{P150,P400,PALL}}}
 
 
+
+function makeDetector(){
+'use strict';
+// ==== Cart detector v0.2: candidates, scale-aware fit, bevel-aware sides, confidence ====
+// Coordinates: all public outputs are normalised to the image (x / width, y / height) unless named ...Px.
+// Canonical cart frame (shared with the matcher): u = 0..1 across the face width, v = 0..R down the face, R = 1132/994
+// (height / width of the face's outer frame). Corners are returned as TL, TR, BR, BL of the UPRIGHT cart
+// (banner at the top, notch at the top-right; TR is the virtual corner above the notch).
+
+const CANON = {
+  R: 1132 / 994, widthMm: 57, heightMm: 65,
+  // face outline in canonical units, measured from the STL shells (notch at the top right)
+  outline: [[0.018,0],[0.898,0],[0.916,0.01],[0.916,0.051],[0.99,0.051],[1,0.068],[1,1.11],[0.97,1.139],[0.03,1.139],[0,1.11],[0,0.018]],
+};
+
+// ---------- small image helpers
+// Block-average downscale to at most maxSide (no aliasing; the matcher is sensitive to it).
+function rgbaToGrey(img, maxSide) {
+  const { data, width: sw, height: sh } = img, s = Math.min(1, maxSide / Math.max(sw, sh));
+  const W = Math.max(1, Math.round(sw * s)), H = Math.max(1, Math.round(sh * s)), g = new Float32Array(W * H), c = new Float32Array(W * H);
+  for (let y = 0; y < sh; y++) { const yy = Math.min(H - 1, (y * s) | 0) * W; for (let x = 0; x < sw; x++) { const i = (y * sw + x) * 4, j = yy + Math.min(W - 1, (x * s) | 0); g[j] += data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11; c[j]++; } }
+  for (let i = 0; i < W * H; i++) g[i] /= c[i] || 1;
+  return { g, w: W, h: H, s };
+}
+function rgbaSmall(img, maxSide) {
+  const { data, width: sw, height: sh } = img, s = Math.min(1, maxSide / Math.max(sw, sh));
+  const W = Math.max(1, Math.round(sw * s)), H = Math.max(1, Math.round(sh * s)), acc = new Float32Array(W * H * 4), c = new Float32Array(W * H);
+  for (let y = 0; y < sh; y++) { const yy = Math.min(H - 1, (y * s) | 0) * W; for (let x = 0; x < sw; x++) { const i = (y * sw + x) * 4, j = yy + Math.min(W - 1, (x * s) | 0); acc[j * 4] += data[i]; acc[j * 4 + 1] += data[i + 1]; acc[j * 4 + 2] += data[i + 2]; c[j]++; } }
+  const o = new Uint8ClampedArray(W * H * 4);
+  for (let j = 0; j < W * H; j++) { const n = c[j] || 1; o[j * 4] = acc[j * 4] / n; o[j * 4 + 1] = acc[j * 4 + 1] / n; o[j * 4 + 2] = acc[j * 4 + 2] / n; o[j * 4 + 3] = 255; }
+  return { data: o, w: W, h: H, s };
+}
+function applyH(H, x, y) { const z = H[6] * x + H[7] * y + 1; return [(H[0] * x + H[1] * y + H[2]) / z, (H[3] * x + H[4] * y + H[5]) / z]; }
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// ---------- region proposals (background independent)
+// Binary mask -> connected components -> holes filled -> plausible blobs -> 4-corner outline (largest inscribed quad of the hull).
+function blobsToQuads(M, w, h, src, out, opt = {}) {
+  const N = w * h, lab = new Int32Array(N), st = new Int32Array(N); let L = 0;
+  const minA = N * (opt.minA || .004), maxA = N * (opt.maxA || .85);
+  for (let i = 0; i < N; i++) {
+    if (!M[i] || lab[i]) continue; L++; let sp = 0, n = 0, x0 = w, y0 = h, x1 = 0, y1 = 0; st[sp++] = i; lab[i] = L; const pix = [];
+    while (sp) { const p = st[--sp]; n++; pix.push(p); const x = p % w, y = (p / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && M[p - 1] && !lab[p - 1]) { lab[p - 1] = L; st[sp++] = p - 1; } if (x < w - 1 && M[p + 1] && !lab[p + 1]) { lab[p + 1] = L; st[sp++] = p + 1; }
+      if (y > 0 && M[p - w] && !lab[p - w]) { lab[p - w] = L; st[sp++] = p - w; } if (y < h - 1 && M[p + w] && !lab[p + w]) { lab[p + w] = L; st[sp++] = p + w; } }
+    if (x1 - x0 < 6 || y1 - y0 < 6) continue;
+    // fill holes inside the blob's bounding box (the label is a hole in the plastic)
+    const bw = x1 - x0 + 3, bh = y1 - y0 + 3, B = new Uint8Array(bw * bh);
+    for (const p of pix) B[((p / w | 0) - y0 + 1) * bw + (p % w) - x0 + 1] = 1;
+    const outside = new Uint8Array(bw * bh), q = [0]; outside[0] = 1;
+    while (q.length) { const p = q.pop(), x = p % bw, y = (p / bw) | 0; for (const d of [-1, 1, -bw, bw]) { const r = p + d; if (r < 0 || r >= bw * bh || (d === -1 && x === 0) || (d === 1 && x === bw - 1)) continue; if (!B[r] && !outside[r]) { outside[r] = 1; q.push(r); } } }
+    let area = 0; const P = [];
+    for (let y = 0; y < bh; y++) { let a = -1, b = -1; for (let x = 0; x < bw; x++) if (!outside[y * bw + x]) { area++; if (a < 0) a = x; b = x; } if (a >= 0) { P.push([a + x0 - 1, y + y0 - 1]); P.push([b + x0, y + y0 - 1]); } }
+    if (area < minA || area > maxA) continue;
+    let Hl = hull(P); if (Hl.length < 4) continue;
+    if (Hl.length > 48) { const s = []; for (let k = 0; k < 48; k++) s.push(Hl[Math.floor(k * Hl.length / 48)]); Hl = s; }
+    let best = 0, Q = null; const n4 = Hl.length;
+    for (let a = 0; a < n4; a++) for (let b = a + 1; b < n4; b++) for (let c = b + 1; c < n4; c++) for (let d = c + 1; d < n4; d++) { const A = area4(Hl[a], Hl[b], Hl[c], Hl[d]); if (A > best) { best = A; Q = [Hl[a], Hl[b], Hl[c], Hl[d]]; } }
+    if (!Q) continue;
+    const fill = area / best; if (fill < .85 || fill > 1.2) continue;           // a cart face fills its outline quad
+    const Qo = order(Q), sides = [0, 1, 2, 3].map(k => dist2(Qo[k], Qo[(k + 1) % 4]));
+    const asp = (sides[1] + sides[3]) / (sides[0] + sides[2]); const ar = Math.max(asp, 1 / asp);
+    if (ar > 1.9) continue;                                                    // far from 57:65 even with strong perspective
+    const shapePen = Math.abs(Math.log(ar / CANON.R));
+    out.push({ Q: Qo, src, area: area / N, shapePen });
+  }
+}
+// k-means colour clusters: each cluster's blobs are proposals. The cart plastic forms one blob around the label.
+function colourProposals(sm, out, dbg) {
+  const { data, w, h } = sm, N = w * h, X = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2]; X[i * 3] = (r + g + b) / 3; X[i * 3 + 1] = (r - b) * .9; X[i * 3 + 2] = (2 * g - r - b) * .5; }
+  for (const K of [3, 5, 7]) {
+    // deterministic k-means++ style init on a fixed sample
+    const C = []; C.push([X[0], X[1], X[2]]); const D = new Float32Array(N).fill(1e9);
+    while (C.length < K) { const c = C[C.length - 1]; let bi = 0, bv = -1; for (let i = 0; i < N; i += 3) { const d = (X[i * 3] - c[0]) ** 2 + (X[i * 3 + 1] - c[1]) ** 2 + (X[i * 3 + 2] - c[2]) ** 2; if (d < D[i]) D[i] = d; if (D[i] > bv) { bv = D[i]; bi = i; } } C.push([X[bi * 3], X[bi * 3 + 1], X[bi * 3 + 2]]); }
+    const A = new Uint8Array(N);
+    for (let it = 0; it < 8; it++) {
+      const S = C.map(() => [0, 0, 0, 0]);
+      for (let i = 0; i < N; i++) { let bk = 0, bd = 1e18; for (let k = 0; k < K; k++) { const d = (X[i * 3] - C[k][0]) ** 2 + (X[i * 3 + 1] - C[k][1]) ** 2 + (X[i * 3 + 2] - C[k][2]) ** 2; if (d < bd) { bd = d; bk = k; } } A[i] = bk; const s = S[bk]; s[0] += X[i * 3]; s[1] += X[i * 3 + 1]; s[2] += X[i * 3 + 2]; s[3]++; }
+      for (let k = 0; k < K; k++) if (S[k][3]) C[k] = [S[k][0] / S[k][3], S[k][1] / S[k][3], S[k][2] / S[k][3]];
+    }
+    if (dbg && K === 5) dbg.clusters = { w, h, labels: A.slice(), centres: C };
+    for (let k = 0; k < K; k++) {
+      let M = new Uint8Array(N); for (let i = 0; i < N; i++) M[i] = A[i] === k ? 1 : 0;
+      M = morph(morph(M, w, h, 1), w, h, 0); M = morph(morph(M, w, h, 0), w, h, 1); // close then open
+      blobsToQuads(M, w, h, 'colour', out);
+    }
+  }
+}
+// Edge-enclosed regions: strong gradients, closed, and everything not reachable from the border = objects.
+function edgeProposals(sm, out, dbg) {
+  const { data, w, h } = sm, N = w * h, g = new Float32Array(N);
+  for (let i = 0; i < N; i++) g[i] = data[i * 4] * .3 + data[i * 4 + 1] * .59 + data[i * 4 + 2] * .11;
+  const m = new Float32Array(N);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x;
+    let best = 0; for (let c = 0; c < 3; c++) { const v = (j) => data[j * 4 + c];
+      const gx = v(i - w + 1) + 2 * v(i + 1) + v(i + w + 1) - v(i - w - 1) - 2 * v(i - 1) - v(i + w - 1), gy = v(i + w - 1) + 2 * v(i + w) + v(i + w + 1) - v(i - w - 1) - 2 * v(i - w) - v(i - w + 1);
+      best = Math.max(best, Math.hypot(gx, gy)); } m[i] = best; }
+  const srt = Array.from(m).sort((a, b) => a - b);
+  for (const pct of [.75, .85, .92]) {
+    const th = Math.max(40, srt[(N * pct) | 0]);
+    let E = new Uint8Array(N); for (let i = 0; i < N; i++) E[i] = m[i] > th ? 1 : 0;
+    E = morph(E, w, h, 1);
+    const R = new Uint8Array(N), q = [];
+    for (let x = 0; x < w; x++) { q.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { q.push(y * w, y * w + w - 1); }
+    for (const p of q) if (!E[p]) R[p] = 1;
+    const st = q.filter(p => R[p]);
+    while (st.length) { const p = st.pop(), x = p % w; for (const d of [-1, 1, -w, w]) { const r = p + d; if (r < 0 || r >= N || (d === -1 && x === 0) || (d === 1 && x === w - 1)) continue; if (!E[r] && !R[r]) { R[r] = 1; st.push(r); } } }
+    const M = new Uint8Array(N); for (let i = 0; i < N; i++) M[i] = R[i] ? 0 : 1;
+    if (dbg && pct === .85) dbg.edges = { w, h, mask: M.slice(), edges: E.slice() };
+    blobsToQuads(morph(M, w, h, 0), w, h, 'edges', out);
+  }
+}
+// Proposals from an external mask (e.g. an AI segmentation), given as {w,h,mask:Uint8Array|Float32Array (0..1)}.
+function maskProposals(mk, out) {
+  const M = new Uint8Array(mk.w * mk.h); for (let i = 0; i < M.length; i++) M[i] = mk.mask[i] > .5 ? 1 : 0;
+  blobsToQuads(M, mk.w, mk.h, 'mask', out, { minA: .002, maxA: .95 });
+}
+
+// ---------- physical plausibility: metric aspect of the quad under a pinhole camera (principal point = image centre)
+function metricAspect(Q, w, h) {
+  const Hm = homog([[0, 0], [1, 0], [1, 1], [0, 1]], Q), cx = w / 2, cy = h / 2;
+  const h1 = [Hm[0], Hm[3], Hm[6]], h2 = [Hm[1], Hm[4], Hm[7]], h3 = [Hm[2], Hm[5], 1];
+  // vanishing directions of the unit square's x and y axes
+  const a = [h1[0] - cx * h1[2], h1[1] - cy * h1[2]], b = [h2[0] - cx * h2[2], h2[1] - cy * h2[2]];
+  const t = [h3[0] - cx * h3[2], h3[1] - cy * h3[2]];
+  // the unit-square homography includes translation; rescale h1,h2 relative to the plane origin (h3)
+  let f2 = -(a[0] * b[0] + a[1] * b[1]) / (h1[2] * h2[2]);
+  const md = Math.max(w, h);
+  let fOK = isFinite(f2) && f2 > (0.4 * md) ** 2 && f2 < (5 * md) ** 2; const f = fOK ? Math.sqrt(f2) : md; // typical phone ~0.8-1.2 x long side
+  const n1 = Math.sqrt((a[0] ** 2 + a[1] ** 2) / f / f + h1[2] ** 2), n2 = Math.sqrt((b[0] ** 2 + b[1] ** 2) / f / f + h2[2] ** 2);
+  // [v0.2] the focal estimate from one quad is unstable near square-on views; also report the smallest aspect error over
+  // plausible phone/camera focal lengths (0.5-3x the long side): "is there a camera for which this is a 57x65 face?"
+  let best = Math.abs(Math.log(n2 / n1 / CANON.R)), bestF = f;
+  for (let kf = .5; kf <= 3.01; kf *= 1.08) { const F_ = kf * md, m1 = Math.sqrt((a[0] ** 2 + a[1] ** 2) / F_ / F_ + h1[2] ** 2), m2 = Math.sqrt((b[0] ** 2 + b[1] ** 2) / F_ / F_ + h2[2] ** 2), e = Math.abs(Math.log(m2 / m1 / CANON.R)); if (e < best) { best = e; bestF = F_; } }
+  return { aspect: n2 / n1, focal: f, focalEstimated: fOK, aspectErrMin: best, focalBest: bestF };
+}
+
+// ---------- quality measurements on a final quad (work image coords of matcher level 0)
+function edgeSupport(L0, Q) {
+  // fraction of samples along each outer side (away from corners/notch) with a strong gradient across the side
+  const Hm = homog([[0, 0], [1, 0], [1, CANON.R], [0, CANON.R]], Q), l = L0, sides = [];
+  const segs = [[[.05, 0], [.85, 0]], [[1, .12], [1, CANON.R - .05]], [[.95, CANON.R], [.05, CANON.R]], [[0, CANON.R - .05], [0, .05]]];
+  for (const [a, b] of segs) { let ok = 0, n = 0;
+    for (let t = 0; t <= 1; t += .02) { const u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t, p = applyH(Hm, u, v), p2 = applyH(Hm, u + (b[0] - a[0]) * .01, v + (b[1] - a[1]) * .01);
+      let tx = p2[0] - p[0], ty = p2[1] - p[1]; const tl = Math.hypot(tx, ty) || 1; const nx = ty / tl, ny = -tx / tl; let mx = 0;
+      for (let d = -2; d <= 2; d++) { const x = Math.round(p[0] + nx * d), y = Math.round(p[1] + ny * d); if (x < 1 || y < 1 || x >= l.w - 1 || y >= l.h - 1) continue; const i = y * l.w + x; mx = Math.max(mx, Math.abs(l.ax[i] * nx + l.ay[i] * ny)); }
+      n++; if (mx > .35) ok++; }
+    sides.push(ok / n); }
+  return sides;
+}
+
+// ---------- the detector
+const DEFAULTS = {
+  workSize: 1024,          // matcher working size (longest side), as in the app
+  searchSweep: 12,        // degrees between template-search angles (0 = only the photo's dominant edge directions, as the app)
+  searchScaleMin: .12,     // smallest cart searched, as a share of the image's shorter side (app: .25)
+  regionProposals: true,   // colour-cluster and edge-region proposals
+  borderProposal: true,    // the app's quick border-colour outline (detectCore)
+  proposals: [],           // extra quads [[x,y]x4] in normalised image coords (any corner order)
+  mask: null,              // optional external segmentation mask {w,h,mask} (e.g. AI), any resolution covering the image
+  snap: true,              // edge snapping of each side (app's snap, then the ridge check)
+  upperSides: true,        // side lines from the square upper part only (the lower sides are bevelled)
+  appCandidate: false,     // also run the existing app's matcher and let its answers compete (fixed 1 real photo, broke 1: off)
+  appSizes: [1024, 832],   // working sizes for the app's matcher, as in the app
+  nPre: 20,                // candidates kept after the quick screen
+  thresholds: { detected: .8, uncertain: .5 },
+  debug: false,
+};
+let MATCHER = null;
+// [new] scale-normalised judge: the app's judge (edge + flat terms, full template) evaluated on the pyramid level where the
+// candidate is ~200 px wide. The app judges at a fixed ~520 px view, where a small cart is too blurred to beat busy backgrounds.
+// [new] refine on the pyramid levels where the candidate's width is between wlo and whi px (the app picks levels by photo size)
+function refineW(F, L, Q, wlo, whi) {
+  const w = Math.max(8, (dist2(Q[0], Q[1]) + dist2(Q[3], Q[2])) / 2), M = Math.max(L[0].w, L[0].h);
+  const md = L.map(l => Math.max(l.w, l.h)); let lo = wlo * M / w, hi = whi * M / w;
+  if (!md.some(m => m >= lo && m <= hi)) { const m = md.reduce((b, x) => Math.abs(Math.log(x / Math.sqrt(lo * hi))) < Math.abs(Math.log(b / Math.sqrt(lo * hi))) ? x : b); lo = m; hi = m; }
+  return F.refine(L, Q, lo, hi);
+}
+function judgeS(F, L, Q, target = 200) {
+  const w = (dist2(Q[0], Q[1]) + dist2(Q[3], Q[2])) / 2, li = Math.max(0, Math.min(L.length - 1, Math.floor(Math.log2(Math.max(1, w / target)))));
+  F.set(0, true); const a = F.quadScore(L[li], F.P.PALL, Q, 1 / 2 ** li); F.set(.6, false); const b = F.quadScore(L[li], F.P.PALL, Q, 1 / 2 ** li);
+  return a + b;
+}
+function matcher() { return MATCHER || (MATCHER = makeFit(CART_REF, homog)); }
+
+function detectCartridge(img, opts = {}) {
+  const o = Object.assign({}, DEFAULTS, opts); o.thresholds = Object.assign({}, DEFAULTS.thresholds, opts.thresholds || {});
+  const T = {}, t00 = Date.now(); let t0 = t00; const tick = k => { const t = Date.now(); T[k] = t - t0; t0 = t; };
+  const F = matcher(), iw = img.width, ih = img.height, dbg = o.debug ? {} : null;
+  // grey photo <=1000 px (block average), matcher pyramid at the working size
+  const G1 = rgbaToGrey(img, 1000), L = F.prep(G1.g, G1.w, G1.h, o.workSize), k = L.k * G1.s; // image px -> level-0 px factor
+  const toW = p => [p[0] * k, p[1] * k], toImg = p => [p[0] / k, p[1] / k];
+  tick('prep');
+  // ---- proposals
+  const props = [];
+  if (o.borderProposal) { const sm = rgbaSmall(img, 360); let q = null; try { q = detectCore(sm.data, sm.w, sm.h); } catch (e) { } if (q) props.push({ Q: q.q.map(p => [p[0] / sm.s, p[1] / sm.s]), src: 'border' }); }
+  if (o.regionProposals) {
+    const sm = rgbaSmall(img, 200), rp = [];
+    colourProposals(sm, rp, dbg); edgeProposals(sm, rp, dbg);
+    for (const r of rp) r.Q = r.Q.map(p => [p[0] / sm.s, p[1] / sm.s]);
+    rp.sort((a, b) => a.shapePen - b.shapePen);
+    // de-duplicate near-identical outlines
+    const keep = []; for (const r of rp) { if (keep.every(x => Math.max(...r.Q.map((p, i) => Math.min(...x.Q.map(q => dist2(p, q))))) > .03 * Math.max(iw, ih))) keep.push(r); if (keep.length >= 24) break; }
+    props.push(...keep);
+  }
+  if (o.mask) { const mp = []; maskProposals(o.mask, mp); for (const r of mp) props.push({ Q: r.Q.map(p => [p[0] * iw / o.mask.w, p[1] * ih / o.mask.h]), src: 'mask' }); }
+  for (const q of o.proposals || []) props.push({ Q: order(q.map(p => [p[0] * iw, p[1] * ih])), src: 'external' });
+  tick('proposals');
+  // ---- template search over the whole photo (the app's search, with a full angle sweep and smaller carts)
+  F.setRidge(0);
+  const cs = [];
+  // full angle sweep and small carts on the coarse level only (cost); the app's dominant-direction search on both levels
+  for (const lv of [180, 300]) { F.setS(lv); F.setSearch(lv === 180 ? { fullSweep: o.searchSweep, scaleMin: o.searchScaleMin } : { fullSweep: 0, scaleMin: .25 }); for (const c of F.search(L, 6)) cs.push({ Q: c.Q, src: 'search' }); }
+  tick('search');
+  for (const p of props) { const Qw = p.Q.map(toW); for (let r = 0; r < 4; r++) { cs.push({ Q: F.relabel(Qw, r), src: p.src }); if (r % 2) cs.push({ Q: F.quarter(Qw, r), src: p.src + '~' }); } }
+  // ---- quick screen on a ~250 px view; keep the best few, but at least the best 3 of every source
+  const li = Math.max(0, L.findIndex(l => Math.max(l.w, l.h) <= 260));
+  // [new] score each candidate on the pyramid level where it is ~120 px wide (a small cart is a blur on a fixed 250 px view)
+  F.set(.6, false);
+  for (const c of cs) { if (!F.sane(c.Q)) { c.p = -9; continue; }
+    const wpx = (dist2(c.Q[0], c.Q[1]) + dist2(c.Q[3], c.Q[2])) / 2, lv = Math.max(0, Math.min(li, Math.floor(Math.log2(Math.max(1, wpx / 120)))));
+    c.p = F.quadScore(L[lv], F.P.P400, c.Q, 1 / 2 ** lv); }
+  cs.sort((a, b) => b.p - a.p);
+  const pre = [], per = {};
+  for (const c of cs) { const s = c.src.replace('~', ''); if (pre.length < o.nPre || (per[s] || 0) < (s === 'search' ? 3 : 6)) { if (c.p > -9) { pre.push(c); per[s] = (per[s] || 0) + 1; } } }
+  tick('screen');
+  // ---- coarse-to-fine fit (the app's refine/judge), orientation tries
+  let R1 = pre.map(c => { const r = refineW(F, L, c.Q, 40, 130); r.j = judgeS(F, L, r.Q); r.src = c.src; return r; });
+  const nq = Q => Q.map(toImg).map(p => [p[0] / iw, p[1] / ih]);
+  if (dbg) { dbg.pre = pre.map(c => ({ src: c.src, p: c.p, corners: nq(c.Q) })); dbg.low = R1.map(r => ({ src: r.src, j: r.j, corners: nq(r.Q) })); }
+  R1.sort((a, b) => b.j - a.j); R1 = R1.slice(0, 5).map(r => { const q = refineW(F, L, r.Q, 131, 320); q.j = judgeS(F, L, q.Q); q.src = r.src; return q; });
+  for (const r of R1.slice()) for (let kk = 1; kk < 4; kk++) { const Q = F.relabel(r.Q, kk), j = judgeS(F, L, Q); if (j > r.j - .08) { const q = refineW(F, L, Q, 131, 320); q.j = judgeS(F, L, q.Q); q.src = r.src; R1.push(q); } }
+  R1.sort((a, b) => b.j - a.j); for (const r of R1.slice(0, 2)) for (let kk = 1; kk < 4; kk++) { const q = refineW(F, L, F.quarter(r.Q, kk), 40, 320); q.j = judgeS(F, L, q.Q); q.src = r.src; R1.push(q); }
+  // [new, v0.2] the existing app's own answer (its find() with its search settings and detectCore seed) as one more candidate.
+  // Real photos showed it is strong on large, well-framed carts; it then goes through the same final fit and selection.
+  if (o.appCandidate) {
+    F.setSearch({ fullSweep: 0, scaleMin: .25 }); F.setUpSides(false); F.setMode('none'); F.setRidge(0); // unsnapped, so it is scored like the others
+    const seeds = props.filter(p => p.src === 'border').map(p => p.Q.map(q => [q[0] * G1.s, q[1] * G1.s]));
+    // the app runs its matcher at two working sizes (1024 and 832); a size can lock on where the other cannot
+    for (const ws of o.appSizes) { try { const La = ws === o.workSize ? L : F.prep(G1.g, G1.w, G1.h, ws), r = F.find(La, seeds);
+      let Qa = r.Q.map(p => [p[0] * L.k, p[1] * L.k]); Qa = refineW(F, L, Qa, 131, 320).Q; R1.push({ Q: Qa, j: judgeS(F, L, Qa), src: 'app' + ws }); } catch (e) { if (dbg) dbg.appError = String(e); } }
+  }
+  R1.sort((a, b) => b.j - a.j);
+  if (dbg) dbg.r1 = R1.slice(0, 8).map(r => ({ src: r.src, j: +r.j.toFixed(3), corners: nq(r.Q) }));
+  tick('fit');
+  // [v0.2] final refine of the 3 best distinct candidates; choose by the template score BEFORE edge snapping.
+  // Real photos showed snapping always lowers the template score (0.1-0.35: the template's edges sit where the app's refine
+  // puts them, not on the physical outline), so post-snap scores are biased and noisy as a selection signal.
+  const finals = [];
+  for (const r of R1) { if (finals.length >= 3) break; if (finals.some(f => r.Q.every((p, i) => dist2(p, f.Q0[i]) < .05 * dist2(f.Q0[0], f.Q0[2])))) continue;
+    const Qr = refineW(F, L, r.Q, 321, 1e9).Q, jRef = judgeS(F, L, Qr);
+    const ma = metricAspect(Qr.map(toImg), iw, ih), ae = ma.aspectErrMin;
+    finals.push({ Q0: r.Q, Qr, Q: Qr, j: jRef, src: r.src, ma, ae, sel: jRef - 1.5 * Math.max(0, ae - .05) });
+  }
+  finals.sort((a, b) => b.sel - a.sel);
+  // edge snapping (accuracy) on the winner only; undo it if it wrecks the fit
+  if (finals[0] && o.snap) { const b = finals[0]; let Q = b.Qr;
+    F.setUpSides(o.upperSides); F.setMode('snap'); for (let i = 0; i < 2; i++) Q = F.snap(L, Q); F.setRidge(1); for (let i = 0; i < 2; i++) Q = F.snap(L, Q); F.setRidge(0);
+    const js = judgeS(F, L, Q); b.jSnap = js; b.snapKept = F.sane(Q) && js > b.j - .4; if (b.snapKept) b.Q = Q;
+    if (dbg) dbg.snap = { jRef: b.j, jSnap: js, kept: b.snapKept }; }
+  tick('final');
+  const best = finals[0];
+  if (!best) return result(false);
+  // orientation margin: best vs the same outline turned half way (the only other reading with the same shape)
+  const alt = judgeS(F, L, F.relabel(best.Qr, 2)), alt13 = Math.max(judgeS(F, L, F.relabel(best.Qr, 1)), judgeS(F, L, F.relabel(best.Qr, 3))), jApp = F.judge(L, best.Qr);
+  const es = edgeSupport(L[0], best.Q), esMin = Math.min(...es), esMean = es.reduce((s, x) => s + x, 0) / 4;
+  const sane = F.sane(best.Q);
+  tick('quality');
+  // confidence: logistic model fitted on the synthetic DEV set (bench/fit_confidence.py). Not a calibrated probability on real photos.
+  const W8 = CONF_MODEL, x = { j: best.j, jApp, snapDrop: best.j - (best.jSnap ?? best.j), margin: best.j - alt, margin13: best.j - alt13, aspectErr: best.ae, esMin, esMean };
+  let z = W8.b; for (const key in W8.w) z += W8.w[key] * x[key];
+  let conf = 1 / (1 + Math.exp(-z)); if (!sane) conf = Math.min(conf, .2);
+  return result(true);
+
+  function result(found) {
+    const out = { success: false, status: 'not_found', confidence: 0, method: null, corners: null, cornersPx: null, outline: null,
+      orientation: null, homography: null, quality: null, imageSize: { width: iw, height: ih }, timing: Object.assign({ total: Date.now() - t00 }, T), version: VERSION };
+    if (!found) return out;
+    const Qi = best.Q.map(toImg);
+    out.confidence = +conf.toFixed(3);
+    out.status = conf >= o.thresholds.detected ? 'detected' : conf >= o.thresholds.uncertain ? 'uncertain' : 'not_found';
+    out.success = out.status !== 'not_found';
+    out.method = 'matcher<' + best.src.replace('~', '') + '>';
+    out.cornersPx = Qi; out.corners = Qi.map(p => [p[0] / iw, p[1] / ih]);
+    const Hc = homog([[0, 0], [1, 0], [1, CANON.R], [0, CANON.R]], out.corners);
+    out.homography = Array.from(Hc); // canonical (u, v) -> normalised image coords
+    out.outline = CANON.outline.map(([u, v]) => applyH(Hc, u, v));
+    const up = [(Qi[0][0] + Qi[1][0]) / 2 - (Qi[3][0] + Qi[2][0]) / 2, (Qi[0][1] + Qi[1][1]) / 2 - (Qi[3][1] + Qi[2][1]) / 2];
+    const ang = Math.atan2(up[0], -up[1]) * 180 / Math.PI; // 0 = upright, +90 = top of cart points right (clockwise)
+    out.orientation = { angleDeg: +ang.toFixed(1), quarterTurns: ((Math.round(ang / 90) % 4) + 4) % 4, notchCorner: 1 };
+    out.quality = { templateScore: +best.j.toFixed(3), orientationMargin: +(best.j - alt).toFixed(3), metricAspect: +best.ma.aspect.toFixed(3),
+      aspectError: +best.ae.toFixed(3), focalPx: Math.round(best.ma.focal), edgeSupport: es.map(v => +v.toFixed(2)), plausible: sane && best.ae < .12 };
+    out.candidates = finals.map(f => ({ corners: f.Q.map(toImg).map(p => [p[0] / iw, p[1] / ih]), templateScore: +f.j.toFixed(3), source: f.src }));
+    out.proposals = props.map(p => ({ src: p.src, corners: p.Q.map(q => [q[0] / iw, q[1] / ih]) }));
+    if (dbg) out.debug = Object.assign(dbg, { features: x });
+    return out;
+  }
+}
+// Confidence model (logistic). Filled in by bench/fit_confidence.py from the DEV set only.
+let CONF_MODEL = { b: -6.2586, w: { j: 1.5264, jApp: 2.8488, snapDrop: -0.0567, margin: 2.7458, margin13: 3.6091, aspectErr: -5.5140, esMin: 1.2491, esMean: 2.9154 } };
+const VERSION = '0.2.0';
+  return { detectCartridge, DEFAULTS, CANON, VERSION, metricAspect };
+}
 // CART FIT END
 
 const $=id=>document.getElementById(id);
@@ -968,19 +1281,19 @@ async function onPick(e){const inp=e.target,fs=[...inp.files],f=fs[0];inp.value=
  img.onerror=()=>{URL.revokeObjectURL(url);status('Could not read this image. Try another one.')};img.src=url;}
 $('file').addEventListener('change',onPick);
 
-// Cart finder. First the quick outline (detectCore) so something shows at once, then the cart matcher in a background
-// worker: it searches the whole photo for the DMG cart reference (outline, notch, ridges, banner, label window, arrow),
-// fits the 4 corners, picks the upright orientation and snaps each side onto the cart's face edge (not its shadow or side wall).
-// Its corners come back as TL,TR,BR,BL of the upright cart. Corners moved by hand meanwhile are kept.
-// Detector v0.2 (dmg-detect.js, from the detection test bench): same matcher and template as below, plus extra
-// candidate outlines (colour regions, edge regions, full-angle search), scale-aware fitting, side edges taken from the
-// square upper part of the cart (the lower sides are bevelled), and a confidence: detected / uncertain / not_found.
-// Open the app with ?detector=old to use the previous matcher for comparison.
-const NEWDET=!/[?&]detector=old\b/.test(location.search);
-let det2W=null,det2Job=0;
-function det2Worker(){if(det2W!==null)return det2W;try{det2W=new Worker('dmg-detect-worker.js');det2W.onerror=()=>{det2W=false}}catch(e){det2W=false}return det2W}
-function loadDet2(){return window.DMGDetect?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='dmg-detect.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-function runDetect(){if(!NEWDET)return runDetectOld();status('Looking for the cart…');setTimeout(()=>{
+// Cart finder. First the quick outline (detectCore) so something shows at once, then the cart detector in a background
+// worker (makeDetector: the cart matcher plus candidate outlines, scale-aware fitting, bevel-aware side edges and a
+// confidence). Its corners come back as TL,TR,BR,BL of the upright cart. Corners moved by hand meanwhile are kept.
+// The worker is built from the code already in this page, so nothing extra has to load (works offline like before);
+// if it cannot start or fails, the same scan finishes on the main thread.
+let detW=null,detJob=0;
+function detWorker(){if(detW!==null)return detW;try{
+ const core=[boxBlur,otsu,morph,largest,hull,area4,order,refine,detectCore,homog,warp].map(f=>f.toString()).join('\n');
+ const js=`${core}\nconst CART_REF=${JSON.stringify(CART_REF)};\n${makeFit.toString()}\n${makeDetector.toString()}\nconst DET=makeDetector();
+onmessage=e=>{let r=null;try{r=DET.detectCartridge(e.data.img,{})}catch(x){}postMessage({id:e.data.id,r})}`;
+ detW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})))}catch(e){detW=false}return detW}
+function detectHere(img){try{return (window._DET||(window._DET=makeDetector())).detectCartridge(img,{})}catch(e){return null}}
+function runDetect(){status('Looking for the cart…');setTimeout(()=>{
  // instant rough outline first (quick border-colour outline), as before
  const s=Math.min(1,MAXDET/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
  const t=document.createElement('canvas');t.width=w;t.height=h;const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(src,0,0,w,h);
@@ -989,41 +1302,15 @@ function runDetect(){if(!NEWDET)return runDetectOld();status('Looking for the ca
  status('Looking for the cart…');
  userRot=codeRot=false;rot=q&&q.cut>=0?(q.cut+3)%4:0;if(!(q&&q.cut>=0))longUp();
  draw();render();
- const job=++det2Job,mySrc=src,snap=JSON.stringify(quad);
- const done=r=>{if(job!==det2Job||src!==mySrc||JSON.stringify(quad)!==snap)return; // a new photo, or corners moved by hand meanwhile
+ const job=++detJob,mySrc=src,snap=JSON.stringify(quad);
+ const done=r=>{if(job!==detJob||src!==mySrc||JSON.stringify(quad)!==snap)return; // a new photo, or corners moved by hand meanwhile
   if(!r||!r.cornersPx||r.status==='not_found'){status(q?'Not sure this is a cart. Drag the 4 corners onto it.':'Cart not found. Drag the 4 corners onto it.');return}
   quad=r.cornersPx.map(p=>p.slice());rot=0;userRot=codeRot=false;fitQuad();
   status(r.status==='detected'?'Cart found · drag corners · pinch to zoom':'Check the corners · drag to fix',r.status==='detected');draw();render()};
- const img={data:srcData.slice(),width:src.width,height:src.height},wk=det2Worker();
- if(wk){wk.onmessage=e=>{if(e.data.id===job)done(e.data.r)};wk.postMessage({id:job,img},[img.data.buffer])}
- else loadDet2().then(()=>setTimeout(()=>{let r=null;try{r=DMGDetect.detectCartridge(img,{})}catch(e){}done(r)},30)).catch(()=>runDetectOld());
- },30);}
-let detW=[],detJob=0;
-// two workers: the matcher runs at its two working sizes at the same time (same result as one after the other, about half the wait)
-function detWorkers(){if(detW.length)return detW;try{
- const js=`${homog.toString()}const CART_REF=${JSON.stringify(CART_REF)};const FIT=(${makeFit.toString()})(CART_REF,homog);
-onmessage=e=>{const d=e.data;let r=null;try{r=FIT.findAt(d.g,d.w,d.h,d.seeds,d.ws)}catch(x){}postMessage({id:d.id,r})}`;
- const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));detW=[new Worker(url),new Worker(url)]}catch(e){detW=[]}return detW}
-function runDetectOld(){status('Looking for the cart…');setTimeout(()=>{
- const s=Math.min(1,MAXDET/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
- const t=document.createElement('canvas');t.width=w;t.height=h;const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(src,0,0,w,h);
- let q=null;try{q=detectCore(tc.getImageData(0,0,w,h).data,w,h)}catch(e){q=null}
- if(q){quad=q.q.map(p=>[p[0]/s,p[1]/s]);fitQuad();status('Cart found · drag corners · pinch to zoom',true)}
- else{quad=inset();fitPhoto();status('Cart not found. Drag the 4 corners onto it.')}
- userRot=codeRot=false;rot=q&&q.cut>=0?(q.cut+3)%4:0;if(!(q&&q.cut>=0))longUp();
- draw();render();
- const s2=Math.min(1,1000/Math.max(src.width,src.height)),W=Math.round(src.width*s2),H=Math.round(src.height*s2);
- // grey photo at <=1000px by block averaging (browsers' own downscale can alias, and the matcher is sensitive to that)
- const g=new Float32Array(W*H),cnt=new Float32Array(W*H),sw=src.width,sh=src.height,fx=W/sw,fy=H/sh;
- for(let y=0;y<sh;y++){const yy=Math.min(H-1,(y*fy)|0)*W;for(let x=0;x<sw;x++){const i=(y*sw+x)*4,j=yy+Math.min(W-1,(x*fx)|0);g[j]+=srcData[i]*.3+srcData[i+1]*.59+srcData[i+2]*.11;cnt[j]++}}
- for(let i=0;i<W*H;i++)g[i]/=cnt[i]||1;
- const seeds=q?[q.q.map(p=>[p[0]/s*s2,p[1]/s*s2])]:[],job=++detJob,mySrc=src,snap=JSON.stringify(quad),wk=detWorkers();
- const done=r=>{if(job!==detJob||src!==mySrc||!r||!r.Q||JSON.stringify(quad)!==snap)return;
-  quad=r.Q.map(p=>[p[0]/s2,p[1]/s2]);rot=0;userRot=codeRot=false;fitQuad();status('Cart found · drag corners · pinch to zoom',true);draw();render()};
- const sizes=[1024,832],got=[];let left=sizes.length;
- const one=r=>{if(r&&r.Q)got.push(r);if(--left)return;let b=null;for(const x of got)if(!b||x.jj>b.jj)b=x;done(b)};
- if(wk.length===2)wk.forEach((w,i)=>{w.onmessage=e=>{if(e.data.id===job)one(e.data.r)};w.onerror=()=>{detW=[];one(null)};w.postMessage({id:job,g:i?g.slice():g,w:W,h:H,seeds,ws:sizes[i]})});
- else setTimeout(()=>{const F=window._FIT||(window._FIT=makeFit(CART_REF,homog));for(const ws of sizes){let r=null;try{r=F.findAt(g,W,H,seeds,ws)}catch(e){}one(r)}},30);
+ const img={data:srcData.slice(),width:src.width,height:src.height},wk=detWorker();
+ const here=()=>setTimeout(()=>done(detectHere({data:srcData,width:mySrc.width,height:mySrc.height})),30);
+ if(wk){wk.onmessage=e=>{if(e.data.id===job)done(e.data.r)};wk.onerror=()=>{detW=false;if(job===detJob)here()};wk.postMessage({id:job,img},[img.data.buffer])}
+ else here();
  },30);}
 // The cart is taller than wide: if the selection's longer side would come out horizontal, turn it a quarter (the code reader then fixes up/down).
 function longUp(){if(userRot||codeRot||!quad)return;const Q=[0,1,2,3].map(i=>quad[(i+rot)%4]);
