@@ -33,7 +33,7 @@ const DMG_GAMES=[
 ["Atomic Punk / Dynablaster", ["DMG-HB-AUS", "DMG-HB-ESP", "DMG-HB-FAH", "DMG-HB-FRG", "DMG-HB-ITA", "DMG-HB-NOE", "DMG-HB-SCN", "DMG-HB-UKV", "DMG-HB-USA"], 1990],
 ["Attack of the Killer Tomatoes", ["DMG-AK-NOE", "DMG-AK-USA"], 1993],
 ["Avenging Spirit", ["DMG-P8-NOE", "DMG-P8-USA"], 1993],
-["B.C. Kid / Bonk's Adventure", ["DMG-GK-FAH", "DMG-GK-FRG", "DMG-GK-NOE", "DMG-GK-UKV", "DMG-GK-USA"], 1992],
+["BC KID / Bonk's Adventure", ["DMG-GK-FAH", "DMG-GK-FRG", "DMG-GK-NOE", "DMG-GK-UKV", "DMG-GK-USA"], 1992],
 ["Bad'n Rad (Skate or Die)", ["DMG-SK-AUS", "DMG-SK-ESP", "DMG-SK-FAH", "DMG-SK-FRG", "DMG-SK-GPS", "DMG-SK-ITA", "DMG-SK-NOE", "DMG-SK-SCN", "DMG-SK-UKV", "DMG-SK-USA"], 1990],
 ["Balloon Kid", ["DMG-BT-AUS", "DMG-BT-CAN", "DMG-BT-FAH", "DMG-BT-FRG", "DMG-BT-ITA", "DMG-BT-NOE", "DMG-BT-SCN", "DMG-BT-UKV", "DMG-BT-USA"], 1990],
 ["Barbie Game Girl", ["DMG-GU-AUS", "DMG-GU-ESP", "DMG-GU-FAH", "DMG-GU-ITA", "DMG-GU-NOE", "DMG-GU-UKV", "DMG-GU-USA"], 1992],
