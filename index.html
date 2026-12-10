@@ -102,7 +102,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .cartshape{filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
 .out img{width:100%;display:block;background:#000}
 /* On-screen only: DMG cart outline (step notch top right, 8.6% x 4.7%, smooth rounded corners) with a darker grey edge. The saved photo stays a plain rectangle. */
-.frame,.out img,.cart,.cart img{clip-path:polygon(0% 3.85%,0.09% 3.1%,0.34% 2.37%,0.75% 1.71%,1.3% 1.13%,1.97% 0.65%,2.73% 0.29%,3.57% 0.07%,4.43% 0%,90.13% 0%,90.62% 0.08%,91.03% 0.32%,91.3% 0.68%,91.4% 1.1%,91.4% 3.6%,91.5% 4.02%,91.77% 4.38%,92.18% 4.62%,92.67% 4.7%,98.73% 4.7%,99.22% 4.78%,99.63% 5.02%,99.9% 5.38%,100% 5.8%,100% 96.15%,99.91% 96.9%,99.66% 97.63%,99.25% 98.29%,98.7% 98.87%,98.03% 99.35%,97.27% 99.71%,96.43% 99.93%,95.57% 100%,4.43% 100%,3.57% 99.93%,2.73% 99.71%,1.97% 99.35%,1.3% 98.87%,0.75% 98.29%,0.34% 97.63%,0.09% 96.9%,0% 96.15%)}
+.frame,.out img,.cart,.cart img,.cw.rare::before{clip-path:polygon(0% 3.85%,0.09% 3.1%,0.34% 2.37%,0.75% 1.71%,1.3% 1.13%,1.97% 0.65%,2.73% 0.29%,3.57% 0.07%,4.43% 0%,90.13% 0%,90.62% 0.08%,91.03% 0.32%,91.3% 0.68%,91.4% 1.1%,91.4% 3.6%,91.5% 4.02%,91.77% 4.38%,92.18% 4.62%,92.67% 4.7%,98.73% 4.7%,99.22% 4.78%,99.63% 5.02%,99.9% 5.38%,100% 5.8%,100% 96.15%,99.91% 96.9%,99.66% 97.63%,99.25% 98.29%,98.7% 98.87%,98.03% 99.35%,97.27% 99.71%,96.43% 99.93%,95.57% 100%,4.43% 100%,3.57% 99.93%,2.73% 99.71%,1.97% 99.35%,1.3% 98.87%,0.75% 98.29%,0.34% 97.63%,0.09% 96.9%,0% 96.15%)}
 .frame{background:#5d5a63;padding:4px}
 .meta{font-size:14px;color:var(--soft)}
 .meta b{color:var(--ink);font-weight:600}
@@ -162,7 +162,8 @@ body{display:block}
 .cw{position:relative;display:block}
 .cart{display:block;aspect-ratio:56/65;width:100%;background:#5d5a63;padding:2px}.cart img{display:block;width:100%;height:100%;object-fit:cover;background:#a09ca7}
 .ghost{display:block;aspect-ratio:56/65;width:100%;border:1px dashed #4a4651;border-radius:4px 10px 4px 4px;background:#26232a}
-.cm{position:absolute;right:4px;bottom:4px;width:18px;height:14.85px;color:#a19ca8;font-style:normal}.cm.f{color:#9bbc0f}.cm{opacity:.6}.cm.fade{opacity:.35} /* softened; not owned: faded like its photo */
+.cm{position:absolute;right:4px;bottom:4px;width:18px;height:14.85px;color:#a19ca8;font-style:normal}.cm.f{color:#9bbc0f}
+.cw.rare{filter:drop-shadow(0 0 6px rgba(155,188,15,.9))}.cw.rare::before{content:'';position:absolute;inset:0;background:var(--bg)}.cw.rare .cart{position:relative} /* opaque backing in the cart's shape: the glow shows only outside, even behind a faded cart */.ghost.rare{box-shadow:0 0 6px rgba(155,188,15,.9)} /* rare game: green glow round the cart */.cm{opacity:.6}.cm.fade{opacity:.35} /* softened; not owned: faded like its photo */
 .cm svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .cm b{position:absolute;inset:0;display:grid;place-items:center;font:700 10px/1 Jost,system-ui,sans-serif;color:#141216}
 .wide{flex:none;height:52px;border-radius:12px;border:0;background:#2a2730;color:#fff;font:700 15px Jost,system-ui,sans-serif;letter-spacing:2px;margin:auto 64px 0 0}
@@ -202,8 +203,8 @@ body{display:block}
 .bkb{position:absolute;left:92.25%;top:calc(6.5cqw + 2px);transform:translateX(-50%);width:40px;height:40px;padding:0;border:0;background:none;color:#1a181d;display:grid;place-items:center}
 #bk .bnr{align-items:flex-start;height:92px}
 .two button[hidden]{display:none}.two.solo{grid-template-columns:minmax(0,1fr)}
-/* English-language switch (scanner: right of "Label code"; game page: right of the photo) */
-.cbh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* Switch (Game page: "Rare game", right of the photo) */
+.cbh{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:24px} /* row keeps the old switch height: nothing below moves */
 .sw{flex:none;display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:0;margin:0;color:#a9a4b0;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sw i{position:relative;width:42px;height:24px;border-radius:12px;background:#3a3740;transition:background .15s}
 .sw i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#cfcbd4;transition:transform .15s}
@@ -211,7 +212,6 @@ body{display:block}
 .sw:disabled{opacity:.35;cursor:default}
 .gtx .sw{align-self:flex-start;margin-top:4px}
 .vr.sel{background:#26232a;margin:0 -14px;padding:0 14px;width:calc(100% + 28px)}
-.vr .en{font:700 10px Jost,system-ui,sans-serif;letter-spacing:1px;color:#121114;background:#9bbc0f;border-radius:4px;padding:2px 5px}
 /* First run: speech bubble under the save icon, over the ring row (nothing moves). Tap it or the icon to dismiss for good. */
 .tip1{position:absolute;right:calc(7.75cqw + 5.5px);top:calc(6.5cqw + 41.3px);z-index:3;width:151px;box-sizing:border-box;padding:7px 10px;border:0;border-radius:12px;background:var(--lcd);color:var(--screen);font:500 13px/1.35 Inter,system-ui,sans-serif;text-align:left;box-shadow:0 2px 0 #306230}
 .tip1::before{content:"";position:absolute;right:4px;top:-9px;width:22px;height:10px;background:var(--lcd);clip-path:polygon(0 100%,100% 0,75% 100%)} /* tail slanted up-right to the icon */
@@ -259,7 +259,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 #gPh{position:relative}#gPh.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #gPh .pw{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(20,20,22,.55);display:grid;place-items:center;color:#fff;opacity:.9;pointer-events:none}
 .fab[hidden]{display:none}
-/* Game note (view): 2-line box under English, bottom on the photo's bottom, right gap 14px = the photo's left gap; "…" when longer, tap shows it all.
+/* Game note (view): 2-line box under Rare game, bottom on the photo's bottom, right gap 14px = the photo's left gap; "…" when longer, tap shows it all.
    Edit: a "Note" row at the top of the edit card (max 50). Edited/Added pill sits on the photo's bottom-right corner. */
 #gv .gtx{flex:1;min-width:0;align-self:stretch;padding-right:0;padding-bottom:0} /* right edge = the variant card's right edge */
 #gv .gphw{position:relative;flex:none}#gv .gphw .cust{position:absolute;right:5px;bottom:5px;margin:0;z-index:2}
@@ -267,8 +267,8 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .gnote span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .gnote.empty span{color:#5f5a66}.gnote[hidden]{display:none}
 .gpop{position:absolute;z-index:5;padding:10px 12px;border-radius:12px;background:#3a3640;color:#fff;font:14px/19px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.6);overflow-wrap:anywhere}.gpop[hidden]{display:none}
-#gv .gtx .sw{align-self:stretch;justify-content:space-between;gap:0;text-align:left;white-space:nowrap} /* "English game" on one line, same 13px as the column */
- /* English toggle's right edge = the note box's right edge */
+#gv .gtx .sw{align-self:stretch;justify-content:space-between;gap:0;text-align:left;white-space:nowrap} /* "Rare game" on one line, same 13px as the column */
+ /* Rare toggle's right edge = the note box's right edge */
 .vr.nt{gap:10px;padding:0}.vr.nt>span{width:30px;flex:none;font:13px Inter,system-ui,sans-serif;color:#a9a4b0}
 .vr.nt label{flex:1;min-width:0;position:relative;display:flex}.vr.nt b{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:500 11px Inter,system-ui,sans-serif;color:#6f6a76;pointer-events:none}
 .vr.nt{align-items:flex-start;padding:8px 0!important}.vr.nt>span{padding-top:8px}.vr.nt b{top:auto!important;bottom:4px;transform:none!important}
@@ -360,7 +360,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
   </div>
   <div class="ghead">
     <div class="gphw"><div class="gph" id="gPh"></div><span class="cust" id="gC" hidden></span></div>
-    <div class="gtx"><span id="gY"></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false">English game<i></i></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
+    <div class="gtx"><span id="gY"></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false">Rare game<i></i></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
   <div class="gpop" id="gNp" hidden></div>
   </div>
   <div class="card vars" id="gVars"></div>
@@ -424,7 +424,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
     </div>
   </div>
   <div class="codebox" id="codeBox">
-    <div class="cbh"><label for="code">Label code</label><button class="sw" id="enS" role="switch" aria-checked="false" disabled>English game<i></i></button></div>
+    <div class="cbh"><label for="code">Label code</label></div>
     <div class="coderow"><input id="code" placeholder="DMG-…" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="zm e" id="zm" aria-hidden="true"><canvas id="zmC"></canvas></div></div>
     <div class="game" id="game"><b class="ph"><span class="flag dim" aria-hidden="true"></span>No game yet</b><div class="sm">Shown once the label code is read</div></div>
     <div class="sugg" id="sugg" hidden></div>
@@ -1242,8 +1242,7 @@ const VERSION = '0.2.0';
 // CART FIT END
 
 const $=id=>document.getElementById(id);
-// "English" switch: this copy of the game (exact code) has English language. Kept on this phone (localStorage dmgEnglish).
-const ENG=new Set((()=>{try{return JSON.parse(localStorage.getItem('dmgEnglish')||'[]')}catch(e){return []}})());
+try{localStorage.removeItem('dmgEnglish')}catch(e){} // English flags were dropped in v115 (replaced by Rare game)
 const view=$('view'),ctx=view.getContext('2d');
 const MAXSRC=2000,MAXDET=360,OW=560,OH=650; // DMG cart is about 56 x 65 mm
 const MARGIN=.15; // corners may be dragged this far (share of the photo size) past the photo edge
@@ -1540,13 +1539,15 @@ $('addImg').addEventListener('click',async()=>{const b=$('addImg'),v=$('code').v
  b.disabled=true;if(scanEd){if(v===scanEd&&gPhD)gPhD.set(v,await tagJpeg(lastBlob,photoMeta(v)).catch(()=>lastBlob))}else{await keepPhoto(v,lastBlob,true);if(OWN_CODES.has(v))addRecent([v])}b.disabled=false;b.classList.add('saved');b.dataset.s='added'});
 function ownBtn(v){imgBtn();const b=$('own'),ok=BY_CODE.has(v);b.disabled=!ok||!!scanEd; // re-editing a photo from Edit game: ownership is set there
 b.textContent=ok&&OWN_CODES.has(v)?'Remove from collection':'Add to collection';
- const e=$('enS');e.disabled=!ok;e.setAttribute('aria-checked',ok&&ENG.has(v)?'true':'false')}
+}
 // Notes: one per game, kept on this phone (dmgNotes {key: text}); key = 'k'+built-in key or 'u'+added-game id. Edited with Edit game, saved with Save.
 let NOTES=(()=>{try{const o=JSON.parse(localStorage.getItem('dmgNotes')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}})();
 const noteKey=G=>G&&G.k!=null?'k'+G.k:G&&G.u!=null?'u'+G.u:null;
 function saveNotes(){try{localStorage.setItem('dmgNotes',JSON.stringify(NOTES))}catch(e){}}
-function setEnglish(c,on){on?ENG.add(c):ENG.delete(c);markEdit();try{localStorage.setItem('dmgEnglish',JSON.stringify([...ENG]))}catch(e){}}
-$('enS').addEventListener('click',()=>{const v=$('code').value.trim().toUpperCase();if(!BY_CODE.has(v))return;setEnglish(v,!ENG.has(v));ownBtn(v)});
+// Rare: games I flagged as precious (Game page switch), same keys as notes; kept on this phone (dmgRare). Catalog tiles glow green.
+const RARE=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('dmgRare')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}})());
+function saveRare(){try{localStorage.setItem('dmgRare',JSON.stringify([...RARE]))}catch(e){}}
+const isRare=G=>RARE.has(noteKey(G));
 function applyOwn(v,add,drop=[]){const s=new Set(OWN_CODES);drop.forEach(c=>s.delete(c));add?s.add(v):s.delete(v);setOwned([...s]);
  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}markEdit();
  if(add){addRecent([v]);if(lastBlob)keepPhoto(v,lastBlob,true)} // the cart's photo goes into the collection with it
@@ -1669,12 +1670,12 @@ const isMine=i=>{const g=GAMES[i];return !!g&&(g.u!=null||(g.k!=null&&g.k in MOD
 // Count of owned regions (2+) replaces the lens. Edited/added games are flagged on the Game page only.
 const CAMB='M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z';
 const camHTML=(full,n,fade)=>`<i class="cm${full?' f':''}${fade?' fade':''}" aria-hidden="true"><svg viewBox="2 3.5 20 16.5"><path fill="currentColor" d="${CAMB}"/>${n>1?'':'<circle cx="12" cy="13" r="3.6" fill="#141216"/>'}</svg>${n>1?`<b>${n}</b>`:''}</i>`;
-function cartHTML(i,cls='',dot){const own=OWN_GAMES.has(i),pc=own&&photoCode(i),n=(OWN_GAMES.get(i)||[]).length,cs=GAMES[i][1];
+function cartHTML(i,cls='',dot){const own=OWN_GAMES.has(i),pc=own&&photoCode(i),n=(OWN_GAMES.get(i)||[]).length,cs=GAMES[i][1],rr=dot&&isRare(GAMES[i])?' rare':'';
  const full=cs.length>0&&cs.every(c=>PHOTOS.has(c));
  const fc=!own&&cs.find(c=>PHOTOS.has(c)); // not owned but a variant has a photo: shown faded (catalog only)
  const cam=dot&&(own||fc)?camHTML(full,n,!own):'';
- if(fc)return `<span class="cw"><span class="cart fade"><img alt="" data-c="${fc}" src="${PLACE}"></span>${cam}</span>`;
- return own?`<span class="cw"><span class="cart"><img alt="" ${pc?`data-c="${pc}" src="${PLACE}"`:`src="${PLACE}"`}></span>${cam}</span>`:`<span class="ghost"></span>`}
+ if(fc)return `<span class="cw${rr}"><span class="cart fade"><img alt="" data-c="${fc}" src="${PLACE}"></span>${cam}</span>`;
+ return own?`<span class="cw${rr}"><span class="cart"><img alt="" ${pc?`data-c="${pc}" src="${PLACE}"`:`src="${PLACE}"`}></span>${cam}</span>`:`<span class="ghost${rr}"></span>`}
 // Photos load when their tile scrolls into view.
 const lazy=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const im=e.target;lazy.unobserve(im);
  thumbURL(im.dataset.c).then(u=>{if(!im.isConnected)return;im.src=u;if($('cGrid').contains(im))far.observe(im)})}},{rootMargin:'300px'});
@@ -1800,7 +1801,7 @@ $('cQ').addEventListener('keydown',e=>{if(e.key==='Enter')$('cQ').blur()});
 $('cGrid').addEventListener('click',e=>{if(e.target.closest('#cNew'))return openNew();const t=e.target.closest('[data-g]');if(t)openGame(+t.dataset.g)});
 
 // ---- Game page: photo, variants, ownership ----
-// gSel = the variant shown on the page: its photo, its English switch, and what + (scanner) and Forget photo act on.
+// gSel = the variant shown on the page: its photo, and what + (scanner) and Forget photo act on.
 // Each variant (exact code) keeps its own photo; tap a variant row to show it.
 // Edit owned works on a draft: ticks and forgotten photos apply only on Save; leaving the page any other way drops them.
 let gNote='',gScanOwn=null,gPhD=null,scanEd=null,gSel=null,gURL=null,gForgot=null,gRows=null,gNew=false,gArm=false; // gArm: delete waiting for its confirming 2nd tap ('game', 'photo' or a row index)
@@ -1821,7 +1822,7 @@ async function drawGame(){const i=gIdx,G=gNew?[$('gTi').value,rowCodes().filter(
  $('gY').textContent=gEditing?`${codes.length} variant${codes.length===1?'':'s'}`:`${G[2]} · ${G[1].length} variant${G[1].length>1?'s':''}`;
 const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+(gNew||G.u!=null?'Added':'Edited');
  $('gO').textContent=mine.length?`Owned · ${mine.length} of ${codes.length}`:'Missing';$('gO').className=mine.length?'own':'';
- $('enG').setAttribute('aria-checked',sel&&ENG.has(sel)?'true':'false');$('enG').setAttribute('aria-label','English · '+(sel||''));$('enG').disabled=!sel||gNew;
+ $('enG').setAttribute('aria-checked',!gNew&&isRare(G)?'true':'false');$('enG').disabled=gNew;
  $('gVars').classList.toggle('edit',gEditing);$('gEdit').classList.toggle('on',gEditing);$('gEdit').textContent=gEditing?'Save':'Edit game';
  const f=$('gForget'),forgot=gEditing&&sel&&gForgot.has(sel);f.hidden=!gEditing;$('gRow').classList.toggle('solo',!gEditing);$('gRow').classList.toggle('ed',gEditing);
  f.textContent=forgot?'Keep photo':gArm==='photo'?'Tap to confirm':'Forget photo';f.classList.toggle('arm',gArm==='photo');f.disabled=!(sel&&(PHOTOS.has(sel)||gPhD&&gPhD.has(sel)));
@@ -1832,19 +1833,19 @@ const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+
   if(fn){const el=$('gNi');el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}
   if(fk!=null){const el=$('gVars').querySelector(`input[data-k="${fk}"]`);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}}
  else $('gVars').innerHTML=G[1].map(c=>{const o=isOwn(c),s=c.split('-').pop();
-  return `<button class="vr${o?' on':''}${c===sel?' sel':''}" data-c="${c}">${FLAG(o)}<span class="cd">${c}</span>${ENG.has(c)?'<b class="en">EN</b>':''}<span>${esc(REGIONS[s]||s)}</span>${PHOTOS.has(c)?PHI_Y:PHI_N}</button>`}).join('');
+  return `<button class="vr${o?' on':''}${c===sel?' sel':''}" data-c="${c}">${FLAG(o)}<span class="cd">${c}</span><span>${esc(REGIONS[s]||s)}</span>${PHOTOS.has(c)?PHI_Y:PHI_N}</button>`}).join('');
  const ph=$('gPh'),tap=gEditing&&!gNew&&!!sel&&BY_CODE.get(sel)===i;ph.classList.toggle('tap',tap);$('fab').hidden=gEditing;
  ph.innerHTML=(own||has?`<span class="cart"><img alt="${esc(G[0])} · ${sel}" src="${PLACE}"></span>`:'<span class="ghost"></span>')+(tap?PENW:'');
  if(has){const d=gEditing&&gPhD.get(sel),r=d?{full:d}:await idb('readonly',s=>s.get(sel));if(r&&gIdx===i&&gSel===sel&&cur==='gv'){if(gURL)URL.revokeObjectURL(gURL);gURL=URL.createObjectURL(r.full);const im=ph.querySelector('img');if(im)im.src=gURL}}}
-// Moving a code (renamed variant) carries its ownership, English flag, recent entry and photo; dropping one removes them.
-async function moveCode(a,b){if(ENG.has(a)){ENG.delete(a);ENG.add(b)}
+// Moving a code (renamed variant) carries its ownership, recent entry and photo; dropping one removes them.
+async function moveCode(a,b){
  try{localStorage.setItem('dmgRecent',JSON.stringify(recentList().map(r=>r.c===a?{...r,c:b}:r)))}catch(e){}
  if(PHOTOS.has(a)){const r=await idb('readonly',st=>st.get(a));if(r){await idb('readwrite',st=>st.put(r,b));PHOTOS.add(b)}await idb('readwrite',st=>st.delete(a));PHOTOS.delete(a)}
  if(THUMB.has(a)){URL.revokeObjectURL(THUMB.get(a));THUMB.delete(a)}}
-async function dropCode(a){ENG.delete(a);try{localStorage.setItem('dmgRecent',JSON.stringify(recentList().filter(r=>r.c!==a)))}catch(e){}
+async function dropCode(a){try{localStorage.setItem('dmgRecent',JSON.stringify(recentList().filter(r=>r.c!==a)))}catch(e){}
  if(PHOTOS.has(a)){await idb('readwrite',st=>st.delete(a));PHOTOS.delete(a)}if(THUMB.has(a)){URL.revokeObjectURL(THUMB.get(a));THUMB.delete(a)}}
 function commitGames(owned){saveMods();buildGames();indexGames();setOwned(owned);
- try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]));localStorage.setItem('dmgEnglish',JSON.stringify([...ENG]))}catch(e){}
+ try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}
  markEdit();built=false;dirty=true}
 // Save: checks the draft (name, 4-digit year, valid codes not used by another game), then applies it.
 async function saveGame(){const old=gNew?null:GAMES[gIdx],t=$('gTi').value.trim().replace(/\s+/g,' '),y=$('gYi').value.trim(),codes=rowCodes();
@@ -1862,12 +1863,12 @@ async function saveGame(){const old=gNew?null:GAMES[gIdx],t=$('gTi').value.trim(
  {const nk=old&&old.k?'k'+old.k:'u'+u,nt=gNote.trim().slice(0,100);if(nt)NOTES[nk]=nt;else delete NOTES[nk];saveNotes()}
  commitGames([...own]);addRecent([...added,...newPh.filter(c=>own.has(c)&&!added.includes(c))]);const idx=GAMES.findIndex(x=>old&&old.k?x.k===old.k:x.u===u);
  const sel=gSel&&codes.includes(gSel)?gSel:null;gNew=false;endEdit();gIdx=idx;gSel=sel||pickSel(idx);drawGame()}
-// Reset: back to the built-in version; codes only my version had lose their ownership, English flag and photo.
+// Reset: back to the built-in version; codes only my version had lose their ownership and photo.
 async function resetGame(){const G=GAMES[gIdx];if(!G||G.k==null)return;const k=G.k,b=BASE.find(x=>keyOf(x)===k),own=new Set(OWN_CODES);
  for(const c of G[1])if(!b||!b[1].includes(c)){own.delete(c);await dropCode(c)}delete MODS.e[k];commitGames([...own]);endEdit();
  gIdx=GAMES.findIndex(x=>x.k===k);if(gIdx<0)return back();gSel=pickSel(gIdx);drawGame()}
 async function deleteGame(){const G=GAMES[gIdx];if(!G)return;const own=new Set(OWN_CODES);
- for(const c of G[1]){own.delete(c);await dropCode(c)}delete NOTES[noteKey(G)];saveNotes();if(G.k)MODS.e[G.k]=null;else MODS.n=MODS.n.filter(x=>x.u!==G.u);commitGames([...own]);endEdit();gIdx=-1;back()}
+ for(const c of G[1]){own.delete(c);await dropCode(c)}delete NOTES[noteKey(G)];saveNotes();RARE.delete(noteKey(G));saveRare();if(G.k)MODS.e[G.k]=null;else MODS.n=MODS.n.filter(x=>x.u!==G.u);commitGames([...own]);endEdit();gIdx=-1;back()}
 // Note pop-up: tap a cut-off note to read it all; hides after 5 s or on the next tap anywhere.
 let popT=0;function hidePop(){clearTimeout(popT);$('gNp').hidden=true}
 let popX=0; // time the pop-up was closed by a touch: that same touch must not reopen it
@@ -1890,7 +1891,7 @@ $('gVars').addEventListener('input',e=>{if(e.target.id==='gNi'){if(/\n/.test(e.t
  const c=e.target.value.trim().toUpperCase(),rg=e.target.parentNode.querySelector('.rg');if(rg)rg.textContent=REGIONS[c.split('-').pop()]||'';
  const n=rowCodes().filter(Boolean).length;$('gY').textContent=`${n} variant${n===1?'':'s'}`});
 ['gTi','gYi'].forEach(id=>{$(id).addEventListener('input',()=>$(id).classList.remove('bad'));$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$(id).blur()})});
-$('enG').addEventListener('click',()=>{if(!gSel||gNew)return;setEnglish(gSel,!ENG.has(gSel));drawGame()});
+$('enG').addEventListener('click',()=>{const G=GAMES[gIdx],k=noteKey(G);if(gNew||!k)return;RARE.has(k)?RARE.delete(k):RARE.add(k);saveRare();markEdit();dirty=true;drawGame()});
 // Editing: tapping the photo opens the scanner with this variant's saved photo loaded (corners = whole picture) to adjust it; Add image replaces it.
 $('gPh').addEventListener('click',async()=>{if(!$('gPh').classList.contains('tap'))return;const c=gSel;gForgot.delete(c);gArm=false;gScanOwn=new Set(OWN_CODES);
  const d=gPhD.get(c),r=d?{full:d}:PHOTOS.has(c)?await idb('readonly',s=>s.get(c)):null;go('scan');scanEd=c;preset=c;$('code').value=c;manual=true;codeChanged();
@@ -1948,7 +1949,7 @@ async function drawBackup(msg){if(bkBusy)return;const job=++bkJob;bkPend=null;bk
  const keys=(await idb('readonly',s=>s.getAllKeys()))||[],recs=(await idb('readonly',s=>s.getAll()))||[],files=[],ph={};
  for(let k=0;k<keys.length;k++){if(job!==bkJob)return;const r=recs[k];if(!r||!r.full)continue;files.push({name:`photos/${keys[k]}.jpg`,data:new Uint8Array(await r.full.arrayBuffer())});ph[keys[k]]=r.t||0}
  if(job!==bkJob||cur!=='bk')return;
- files.unshift({name:'collection.json',data:new TextEncoder().encode(JSON.stringify({dmgdb:1,exported:new Date().toISOString(),mods:MODS,games:GAMES,owned:[...OWN_CODES],recent:recentList(),english:[...ENG],notes:NOTES,photos:ph}))});
+ files.unshift({name:'collection.json',data:new TextEncoder().encode(JSON.stringify({dmgdb:1,exported:new Date().toISOString(),mods:MODS,games:GAMES,owned:[...OWN_CODES],recent:recentList(),notes:NOTES,rare:[...RARE],photos:ph}))});
  bkZip=zipBlob(files);bkShow(OWN_CODES.size,files.length-1,bkZip.size,msg||bkStamp());$('bEx').disabled=false}
 $('bEx').addEventListener('click',async()=>{if(bkPend)return bkRestore();if(!bkZip)return;
  const name=`dmgdb-backup-${new Date().toISOString().slice(0,10)}.zip`,file=new File([bkZip],name,{type:'application/zip'});
@@ -1969,9 +1970,9 @@ async function bkRestore(){const {z,col,photos}=bkPend;bkPend=null;bkBusy=true;b
    try{const full=new Blob([await entryBytes(z.get(photos[k]))],{type:'image/jpeg'}),thumb=await thumbOf(full);
     await idb('readwrite',s=>s.put({full,thumb,tv:3,t:(col.photos||{})[code]||Date.now()},code));PHOTOS.add(code);n++}catch(e){}}
   {const m=okMods(col.mods)?col.mods:okGames(col.games)?modsFrom(col.games):null;if(m){MODS=m;saveMods();buildGames();indexGames();built=false}} // backups carry my game-list changes
-  NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();
-  setOwned(col.owned);ENG.clear();(Array.isArray(col.english)?col.english:[]).forEach(c=>ENG.add(c));
-  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]));localStorage.setItem('dmgRecent',JSON.stringify(Array.isArray(col.recent)?col.recent.slice(-60):[]));localStorage.setItem('dmgEnglish',JSON.stringify([...ENG]))}catch(e){}
+  NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();RARE.clear();(Array.isArray(col.rare)?col.rare:[]).forEach(k=>RARE.add(k));saveRare();
+  setOwned(col.owned);
+  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]));localStorage.setItem('dmgRecent',JSON.stringify(Array.isArray(col.recent)?col.recent.slice(-60):[]))}catch(e){}
  }catch(e){}
  bkAdd('i',OWN_CODES.size,n);dirty=true;bkBusy=false;if(cur==='bk'){drawHist();drawBackup(`Imported ✓ · ${n} photo${n===1?'':'s'}`)}}
 refresh();tipCheck();
