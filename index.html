@@ -162,9 +162,9 @@ body{display:block}
 .cw{position:relative;display:block}
 .cart{display:block;aspect-ratio:56/65;width:100%;background:#5d5a63;padding:2px}.cart img{display:block;width:100%;height:100%;object-fit:cover;background:#a09ca7}
 .ghost{display:block;aspect-ratio:56/65;width:100%;border:1px dashed #4a4651;border-radius:4px 10px 4px 4px;background:#26232a}
-.cm{position:absolute;right:4px;bottom:4px;width:18px;height:14.85px;color:#e8e6ea;font-style:normal}.cm.f{color:#9bbc0f}
+.cm{position:absolute;right:4px;bottom:4px;width:18px;height:14.85px;color:#a19ca8;font-style:normal}.cm.f{color:#9bbc0f}
 .cm svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
-.cm b{position:absolute;inset:0;display:grid;place-items:center;font:700 10px/1 Jost,system-ui,sans-serif;color:#e8e6ea;text-shadow:0 0 1px #000,0 0 1px #000}.cm.f b{color:#141216;text-shadow:none}
+.cm b{position:absolute;inset:0;display:grid;place-items:center;font:700 10px/1 Jost,system-ui,sans-serif;color:#141216}
 .wide{flex:none;height:52px;border-radius:12px;border:0;background:#2a2730;color:#fff;font:700 15px Jost,system-ui,sans-serif;letter-spacing:2px;margin:auto 64px 0 0}
 .fab{position:fixed;z-index:5;right:max(20px,calc(var(--W) / 2 - 300px));bottom:calc(16px + var(--sb));width:52px;height:52px;padding:0;border-radius:50%;border:0;background:#ab2b64;color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fab .x{display:none}.fab.close .x{display:block}.fab.close .p{display:none}
@@ -1665,12 +1665,10 @@ async function thumbURL(code){if(THUMB.has(code))return THUMB.get(code);const r=
 const PENW='<i class="pw" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13 7l4 4"/></svg></i>';
 const PEN='<svg class="pn" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g transform="rotate(-45 10 10)" stroke="#141416" stroke-width="1.3" stroke-linejoin="round"><path d="M-1 10L5 6.8V13.2Z" fill="#ffe08a"/><path d="M-1 10L1.6 8.6V11.4Z" fill="#141416"/><rect x="5" y="6.8" width="11.5" height="6.4" fill="#f5a623"/><path d="M16.5 6.8H18.6A3.2 3.2 0 0 1 18.6 13.2H16.5Z" fill="#e8453c"/></g></svg>';
 const isMine=i=>{const g=GAMES[i];return !!g&&(g.u!=null||(g.k!=null&&g.k in MODS.e))};
-// Tile camera (catalog): white outline = owned, not every code has a photo; green filled = every code has a photo (owned or not).
+// Tile camera (catalog): one filled camera; green = every code has a photo (owned or not), grey = owned, not every code has a photo.
 // Count of owned regions (2+) replaces the lens. Edited/added games are flagged on the Game page only.
 const CAMB='M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z';
-const camHTML=(full,n)=>`<i class="cm${full?' f':''}" aria-hidden="true">${full
- ?`<svg viewBox="2 3.5 20 16.5"><path fill="currentColor"${n>1?'':' fill-rule="evenodd"'} d="${CAMB}${n>1?'':'m8 2.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z'}"/></svg>`
- :`<svg viewBox="2 3.5 20 16.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${CAMB}"/>${n>1?'':'<circle cx="12" cy="13" r="3.6"/>'}</svg>`}${n>1?`<b>${n}</b>`:''}</i>`;
+const camHTML=(full,n)=>`<i class="cm${full?' f':''}" aria-hidden="true"><svg viewBox="2 3.5 20 16.5"><path fill="currentColor"${n>1?'':' fill-rule="evenodd"'} d="${CAMB}${n>1?'':'m8 2.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z'}"/></svg>${n>1?`<b>${n}</b>`:''}</i>`;
 function cartHTML(i,cls='',dot){const own=OWN_GAMES.has(i),pc=own&&photoCode(i),n=(OWN_GAMES.get(i)||[]).length,cs=GAMES[i][1];
  const full=cs.length>0&&cs.every(c=>PHOTOS.has(c)),cam=dot&&(own||full)?camHTML(full,n):'';
  const fc=!own&&cs.find(c=>PHOTOS.has(c)); // not owned but a variant has a photo: shown faded (catalog only)
