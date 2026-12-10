@@ -267,8 +267,8 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .gnote span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .gnote.empty span{color:#5f5a66}.gnote[hidden]{display:none}
 .gpop{position:absolute;z-index:5;padding:10px 12px;border-radius:12px;background:#3a3640;color:#fff;font:14px/19px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.6);overflow-wrap:anywhere}.gpop[hidden]{display:none}
-#gv .gtx .sw{align-self:stretch;justify-content:space-between;gap:0;text-align:left;white-space:nowrap} /* "Rare game" on one line, same 13px as the column */
- /* Rare toggle's right edge = the note box's right edge */
+#gv .gtx .sw{align-self:stretch;justify-content:space-between;gap:0;text-align:left;white-space:nowrap}#gv .gtx .sw .flag{flex:none} /* "Rare/High Value" + checkbox on one line, same 13px as the column */
+ /* Rare checkbox's right edge = the note box's right edge */
 .vr.nt{gap:10px;padding:0}.vr.nt>span{width:30px;flex:none;font:13px Inter,system-ui,sans-serif;color:#a9a4b0}
 .vr.nt label{flex:1;min-width:0;position:relative;display:flex}.vr.nt b{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:500 11px Inter,system-ui,sans-serif;color:#6f6a76;pointer-events:none}
 .vr.nt{align-items:flex-start;padding:8px 0!important}.vr.nt>span{padding-top:8px}.vr.nt b{top:auto!important;bottom:4px;transform:none!important}
@@ -294,9 +294,13 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .vr .phi{flex:none;width:22px;display:grid;place-items:center;margin-left:-2px;color:#4a4651}.vr .phi.y{color:#d8d4dc}.vr .phi svg{display:block}
 /* Scanner code row split (v103, option B): code field fits the longest code (12 chars), zoom of the printed code from the photo fills the rest */
 .coderow{grid-template-columns:156px minmax(0,1fr);gap:8px}
+.cbh{display:grid;grid-template-columns:156px minmax(0,1fr);gap:8px;justify-content:stretch} /* "Label image" over the zoom box, left edges aligned with the code row */
 .zm{position:relative;border-radius:10px;border:1px solid var(--line);background:var(--bg);overflow:hidden}
 .zm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zm.e{border-style:dashed;border-color:#3a3640}.zm.e canvas{display:none}
+/* Rare/High Value switch = checkbox (one line at 13px): white box ~ the text height; when on, a green tick leaps out of it */
+#enG .flag{margin:0;width:14px;height:14px;border-width:2px;border-radius:3px;border-color:#e8e6ea;overflow:visible}
+#enG[aria-checked=true] .flag::after{content:"";position:absolute;left:4px;top:-6px;width:5px;height:12px;border:solid var(--lcd);border-width:0 2.5px 2.5px 0;border-radius:0 0 2px 0;transform:rotate(40deg)}
 </style>
 </head>
 <body>
@@ -360,7 +364,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
   </div>
   <div class="ghead">
     <div class="gphw"><div class="gph" id="gPh"></div><span class="cust" id="gC" hidden></span></div>
-    <div class="gtx"><span id="gY"></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false">Rare game<i></i></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
+    <div class="gtx"><span id="gY"></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false"><span>Rare/High Value</span><span class="flag" aria-hidden="true"></span></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
   <div class="gpop" id="gNp" hidden></div>
   </div>
   <div class="card vars" id="gVars"></div>
@@ -424,7 +428,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
     </div>
   </div>
   <div class="codebox" id="codeBox">
-    <div class="cbh"><label for="code">Label code</label></div>
+    <div class="cbh"><label for="code">Label code</label><label aria-hidden="true">Label image</label></div>
     <div class="coderow"><input id="code" placeholder="DMG-…" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="zm e" id="zm" aria-hidden="true"><canvas id="zmC"></canvas></div></div>
     <div class="game" id="game"><b class="ph"><span class="flag dim" aria-hidden="true"></span>No game yet</b><div class="sm">Shown once the label code is read</div></div>
     <div class="sugg" id="sugg" hidden></div>
