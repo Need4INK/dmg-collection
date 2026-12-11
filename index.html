@@ -1611,6 +1611,14 @@ $('gPh').addEventListener('pointermove',e=>{const ph=$('gPh');if(!ph.classList.c
  const f=Math.max(0,Math.min(1,((x-r.left)/r.width+(y-r.top)/r.height)/2));ph.style.setProperty('--tp',(68-f*36).toFixed(2)+'%');
  document.documentElement.style.setProperty('--ts',(x*.6%80).toFixed(1)+'px');const mv=livePt?Math.hypot(x-livePt[0],y-livePt[1]):0;livePt=[x,y];liveKick(Math.min(.5,mv*.03))});
 $('gPh').addEventListener('pointerleave',()=>{livePt=null});
+// Game page: a vertical swipe anywhere on the page (even with nothing to scroll, as iOS rubber-bands) moves the glint like catalog scrolling
+let liveTy=null;
+$('gv').addEventListener('touchstart',e=>{liveTy=e.touches.length===1&&!$('gPh').contains(e.target)?pagePt(e.touches[0].clientX,e.touches[0].clientY)[1]:null},{passive:true});
+$('gv').addEventListener('touchmove',e=>{const ph=$('gPh');if(liveTy==null||!ph.classList.contains('rare'))return;
+ const y=pagePt(e.touches[0].clientX,e.touches[0].clientY)[1],dy=liveTy-y;liveTy=y;if(!dy)return; // finger up = scroll down
+ LIVE.ph+=dy/260;const f=(LIVE.ph%1+1)%1;ph.style.setProperty('--tp',(68-f*36).toFixed(2)+'%');
+ document.documentElement.style.setProperty('--ts',((LIVE.ph*104)%80+80)%80+'px');liveKick(Math.min(.5,Math.abs(dy)*.02))},{passive:true});
+$('gv').addEventListener('touchend',()=>{liveTy=null},{passive:true});
 setInterval(()=>{if(LIVE.e>.005){LIVE.e*=.9;if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}},60); // fades out when movement stops
 function applyOwn(v,add,drop=[]){const s=new Set(OWN_CODES);drop.forEach(c=>s.delete(c));add?s.add(v):s.delete(v);setOwned([...s]);
  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}markEdit();
