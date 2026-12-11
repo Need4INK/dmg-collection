@@ -326,6 +326,28 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 html.live .rare .cart::after,html.live .ghost.rare::after{animation:none;-webkit-mask-position:var(--tp,68%) 0;mask-position:var(--tp,68%) 0;background-position:0 0,var(--ts,0px) 0;opacity:calc(.55*var(--to,0))}
 html.live #gPh.rare .cart::after{opacity:calc(.6*var(--to,0))}
 html.live .ghost.rare::after{opacity:calc(.25*var(--to,0))}
+/* Game page photo: the timed glint wanders irregularly (13 s loop): a slow pass with two hesitations, a peek from the far side that
+   backs out, then a quick return pass with a brief catch. */
+#gPh.rare .cart::after{animation:foilgp 13s ease-in-out infinite}
+@keyframes foilgp{
+ 0%,3%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0px 0}
+ 11%{-webkit-mask-position:55% 0;mask-position:55% 0;background-position:0 0,26px 0}
+ 14%{-webkit-mask-position:57% 0;mask-position:57% 0;background-position:0 0,21px 0}
+ 19%{-webkit-mask-position:50% 0;mask-position:50% 0;background-position:0 0,40px 0}
+ 22%{-webkit-mask-position:51.5% 0;mask-position:51.5% 0;background-position:0 0,37px 0}
+ 30%,38%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}
+ 46%{-webkit-mask-position:45% 0;mask-position:45% 0;background-position:0 0,52px 0}
+ 52%{-webkit-mask-position:41% 0;mask-position:41% 0;background-position:0 0,61px 0}
+ 55%{-webkit-mask-position:44% 0;mask-position:44% 0;background-position:0 0,55px 0}
+ 62%,70%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}
+ 75%{-webkit-mask-position:50% 0;mask-position:50% 0;background-position:0 0,44px 0}
+ 77%{-webkit-mask-position:48.5% 0;mask-position:48.5% 0;background-position:0 0,47px 0}
+ 82%,100%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0px 0}
+}
+@media (prefers-reduced-motion:reduce){#gPh.rare .cart::after{animation:none}}
+html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still takes over */
+/* No visible scroll bars anywhere (the catalog grid, lists) */
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
 </style>
 </head>
 <body>
