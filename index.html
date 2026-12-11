@@ -316,7 +316,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 @keyframes foil{0%,25%{-webkit-mask-position:100% 0;mask-position:100% 0;background-position:0 0,0 0}75%,100%{-webkit-mask-position:0 0;mask-position:0 0;background-position:0 0,80px 0}}
 @media (prefers-reduced-motion:reduce){.rare .cart::after,.ghost.rare::after{animation:none;-webkit-mask-position:50% 0;mask-position:50% 0}}
 /* Catalog extra-filter slot (4th button) + its panel, dropped over the top of the grid (nothing moves) */
-.seg{position:relative;z-index:21}.seg button .cv{display:inline-block;margin-left:3px;font-size:9px;font-style:normal;opacity:.8;vertical-align:1px}.seg button b{font-weight:inherit}
+.seg{position:relative;z-index:21}.seg button .cv{display:inline-block;margin-left:3px;font-size:15px;line-height:0;font-style:normal;vertical-align:1px} /* centred on the text (measured: within 1 device px) */.seg button b{font-weight:inherit}
 .xf{position:absolute;left:0;right:0;top:calc(100% + 6px);padding:4px;border-radius:12px;background:#2a2730;box-shadow:0 8px 24px rgba(0,0,0,.6);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.xf[hidden]{display:none}
 .xf button{background:#1c1a20}.xf button.on{background:#3a3740;color:#fff}
 /* Game page: the same holo glint on a rare game's photo */
