@@ -326,9 +326,9 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 html.live .rare .cart::after,html.live .ghost.rare::after{animation:none;-webkit-mask-position:var(--tp,68%) 0;mask-position:var(--tp,68%) 0;background-position:0 0,var(--ts,0px) 0;opacity:calc(.55*var(--to,0))}
 html.live #gPh.rare .cart::after{opacity:calc(.6*var(--to,0))}
 html.live .ghost.rare::after{opacity:calc(.25*var(--to,0))}
-/* Game page photo, idle glint (10 s, the user's pattern RRR LL RRRRRRRRR pause LLLLLLLLLLLL): in a little, a short step back,
+/* Game page photo, idle glint (7 s, the user's pattern RRR LL RRRRRRRRR pause LLLLLLLLLLLL): in a little, a short step back,
    a long glide across and out, a pause off the photo, then one long glide back. Eased per segment so turns are smooth. */
-#gPh.rare .cart::after{animation:foilgp 10s infinite}
+#gPh.rare .cart::after{animation:foilgp 7s infinite}
 @keyframes foilgp{
  0%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0.0px 0;animation-timing-function:cubic-bezier(.3,0,.6,1)}
  12%{-webkit-mask-position:56% 0;mask-position:56% 0;background-position:0 0,26.4px 0;animation-timing-function:cubic-bezier(.4,0,.6,1)}
