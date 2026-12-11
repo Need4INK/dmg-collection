@@ -1613,21 +1613,24 @@ $('gPh').addEventListener('pointermove',e=>{const ph=$('gPh');if(!ph.classList.c
 $('gPh').addEventListener('pointerleave',()=>{livePt=null});
 // Game page: a vertical swipe anywhere on the page (even with nothing to scroll, as iOS rubber-bands) starts one full glint pass
 // across the photo: finger up (= scrolling down) → band travels right, finger down → left. One pass per swipe; the swipe only picks the direction.
-let liveTy=null,liveSw=0;
-function liveSweep(dir,els=[$('gPh')],D=900){const t0=performance.now(),a=dir>0?68:32,b=dir>0?32:68;liveSw=1;
- (function st(t){const k=Math.min(1,(t-t0)/D),q=k<.5?2*k*k:1-2*(1-k)*(1-k),tp=a+(b-a)*q; // ease in-out
-  els.forEach(el=>el.style.setProperty('--tp',tp.toFixed(2)+'%'));document.documentElement.style.setProperty('--ts',((68-tp)*2.2).toFixed(1)+'px');
-  liveKick(1);if(k<1)requestAnimationFrame(st);else liveSw=0})(t0)}
+let liveTy=null,liveSw=null; // liveSw = the running pass {els,tp}
+// Each swipe starts at once (no waiting for the previous pass): if a pass is still on the photo it carries on from where the band is,
+// in the new swipe's direction, at the same speed; otherwise a fresh full pass starts from the off-photo edge.
+function liveSweep(dir,els=[$('gPh')],D=900){const b=dir>0?32:68,run=liveSw&&liveSw.els[0]===els[0]&&liveSw.tp>32&&liveSw.tp<68;
+ const a=run?liveSw.tp:(dir>0?68:32),dur=D*Math.abs(b-a)/36,t0=performance.now(),me={els,tp:a};liveSw=me;
+ (function st(t){if(liveSw!==me)return;const k=dur?Math.min(1,(t-t0)/dur):1,q=run?1-(1-k)*(1-k):(k<.5?2*k*k:1-2*(1-k)*(1-k)),tp=a+(b-a)*q; // full pass: ease in-out; carried on: ease out
+  me.tp=tp;els.forEach(el=>el.style.setProperty('--tp',tp.toFixed(2)+'%'));document.documentElement.style.setProperty('--ts',((68-tp)*2.2).toFixed(1)+'px');
+  liveKick(1);if(k<1)requestAnimationFrame(st);else liveSw=null})(t0)}
 $('gv').addEventListener('touchstart',e=>{liveTy=e.touches.length===1&&!$('gPh').contains(e.target)?pagePt(e.touches[0].clientX,e.touches[0].clientY)[1]:null},{passive:true});
-$('gv').addEventListener('touchmove',e=>{if(liveTy==null||liveSw||!$('gPh').classList.contains('rare'))return;
+$('gv').addEventListener('touchmove',e=>{if(liveTy==null||!$('gPh').classList.contains('rare'))return;
  const dy=liveTy-pagePt(e.touches[0].clientX,e.touches[0].clientY)[1];if(Math.abs(dy)<8)return;
- liveTy=null;liveSweep(dy>0?1:-1)},{passive:true}); // needs ~8px of travel; then nothing more until the next touch
+ liveTy=null;liveSweep(dy>0?1:-1)},{passive:true}); // needs ~8px of travel; one pass per touch
 $('gv').addEventListener('touchend',()=>{liveTy=null},{passive:true});
 // Catalog with too few tiles to scroll (e.g. filtered): the swipe only rubber-bands, so it triggers the same one full pass on every
 // visible rare tile, in the swipe's direction. When the grid can scroll, scrolling drives the band as before.
 let liveCy=null;
 $('cGrid').addEventListener('touchstart',e=>{const g=$('cGrid');liveCy=e.touches.length===1&&g.scrollHeight<=g.clientHeight+1?pagePt(e.touches[0].clientX,e.touches[0].clientY)[1]:null},{passive:true});
-$('cGrid').addEventListener('touchmove',e=>{if(liveCy==null||liveSw)return;
+$('cGrid').addEventListener('touchmove',e=>{if(liveCy==null)return;
  const dy=liveCy-pagePt(e.touches[0].clientX,e.touches[0].clientY)[1];if(Math.abs(dy)<8)return;liveCy=null;
  const els=[...$('cGrid').querySelectorAll('.tile:not([hidden]) .rare')];if(els.length)liveSweep(dy>0?1:-1,els,3000)},{passive:true}); // 3 s = the catalog idle sweep's crossing (foil: 20%→80% of 5 s)
 $('cGrid').addEventListener('touchend',()=>{liveCy=null},{passive:true});
