@@ -1,8 +1,8 @@
 // Keeps the app working offline. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'v119';
+const VERSION = 'v120';
 const FILES = ['./', 'index.html', 'data.js', 'manifest.webmanifest',
-  'icons/dmgdb5-180.png', 'icons/dmgdb5-192.png', 'icons/dmgdb5-512.png',
-  'icons/dmgdb5-maskable-192.png', 'icons/dmgdb5-maskable-512.png',
+  'icons/dmgdb6-180.png', 'icons/dmgdb6-192.png', 'icons/dmgdb6-512.png',
+  'icons/dmgdb6-maskable-192.png', 'icons/dmgdb6-maskable-512.png',
   'fonts/jost-latin-500-normal.woff2', 'fonts/jost-latin-700-normal.woff2',
   'fonts/inter-latin-400-normal.woff2',
   'fonts/inter-latin-600-normal.woff2'];
