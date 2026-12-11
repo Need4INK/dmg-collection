@@ -321,11 +321,11 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .xf button{background:#1c1a20}.xf button.on{background:#3a3740;color:#fff}
 /* Game page: the same holo glint on a rare game's photo */
 #gPh.rare .cart::after{opacity:.6}
-/* Tilt mode (motion sensor allowed): the glint follows the phone instead of the timed sweep. --tp = band position, --ts = colour shift,
-   --to = strength (only while the phone moves; fades out when it's still). */
-html.tilt .rare .cart::after,html.tilt .ghost.rare::after{animation:none;-webkit-mask-position:var(--tp,68%) 0;mask-position:var(--tp,68%) 0;background-position:0 0,var(--ts,0px) 0;opacity:calc(.55*var(--to,0))}
-html.tilt #gPh.rare .cart::after{opacity:calc(.6*var(--to,0))}
-html.tilt .ghost.rare::after{opacity:calc(.25*var(--to,0))}
+/* Live mode (while you scroll or slide a finger over a rare photo): the glint follows the movement instead of the timed sweep.
+   --tp = band position (per cart), --ts = colour shift, --to = strength (fades out ~0.5 s after the movement stops). */
+html.live .rare .cart::after,html.live .ghost.rare::after{animation:none;-webkit-mask-position:var(--tp,68%) 0;mask-position:var(--tp,68%) 0;background-position:0 0,var(--ts,0px) 0;opacity:calc(.55*var(--to,0))}
+html.live #gPh.rare .cart::after{opacity:calc(.6*var(--to,0))}
+html.live .ghost.rare::after{opacity:calc(.25*var(--to,0))}
 </style>
 </head>
 <body>
@@ -1578,20 +1578,25 @@ function saveNotes(){try{localStorage.setItem('dmgNotes',JSON.stringify(NOTES))}
 const RARE=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('dmgRare')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}})());
 function saveRare(){try{localStorage.setItem('dmgRare',JSON.stringify([...RARE]))}catch(e){}}
 const isRare=G=>RARE.has(noteKey(G));
-// Tilt glint: on phones with a motion sensor the rare glint follows tilting (like a holo card). iOS needs permission, asked by iOS itself
-// on the first tap after launch, only when some game is rare; if refused or unavailable the timed sweep stays.
-const TILT={asked:false,base:null,bb:0,e:0,g:0,b:0,raf:0};
-function tiltFrame(){TILT.raf=0;const h=document.documentElement.style,d=Math.max(-1,Math.min(1,((TILT.g-TILT.base)+(TILT.b-TILT.bb)*.6)/8)); // left/right and forward/back both move the band, either way; ~8° moves it right across
- h.setProperty('--tp',(50-d*18).toFixed(2)+'%');h.setProperty('--ts',((TILT.g*2+TILT.b*1.5)%80).toFixed(1)+'px');h.setProperty('--to',TILT.e.toFixed(3))}
-function onTilt(e){if(e.gamma==null)return;const g=e.gamma,b=e.beta||0;
- if(TILT.base==null){TILT.base=g;TILT.bb=b;TILT.g=g;TILT.b=b;document.documentElement.classList.add('tilt')}
- const mv=Math.abs(g-TILT.g)+Math.abs(b-TILT.b);TILT.g=g;TILT.b=b;TILT.base+=(g-TILT.base)*.008;TILT.bb+=(b-TILT.bb)*.008; // the rest angle follows slowly (~2 s), so the band tracks the tilt itself
- TILT.e=Math.min(1,TILT.e*.85+mv*.35);if(!TILT.raf)TILT.raf=requestAnimationFrame(tiltFrame)}
-function startTilt(){if(TILT.asked||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const D=window.DeviceOrientationEvent;if(!D)return;
- if(typeof D.requestPermission==='function'){if(!RARE.size)return;TILT.asked=true;D.requestPermission().then(r=>{if(r==='granted')addEventListener('deviceorientation',onTilt)}).catch(()=>{})}
- else{TILT.asked=true;addEventListener('deviceorientation',onTilt)}}
-['touchend','click'].forEach(t=>document.addEventListener(t,startTilt)); // a user tap: iOS only shows the prompt from one
-setInterval(()=>{if(TILT.e>.002){TILT.e*=.9;if(!TILT.raf)TILT.raf=requestAnimationFrame(tiltFrame)}},60); // fade out when the phone is still
+// Live glint (no permission needed): the rare glint follows your own movement instead of the motion sensor (iOS asks for that
+// permission on every launch of a home-screen app). Catalog: scrolling moves the band across each rare cart according to where the
+// cart sits on the screen, like tilting a binder page under a light. Game page: sliding a finger over the photo moves it. While nothing
+// moves, the timed sweep plays.
+const LIVE={e:0,raf:0,y:0,ph:0};
+function liveFrame(){LIVE.raf=0;const h=document.documentElement;h.style.setProperty('--to',LIVE.e.toFixed(3));h.classList.toggle('live',LIVE.e>.01)}
+function liveKick(mv){LIVE.e=Math.min(1,LIVE.e*.85+mv);if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}
+$('cGrid').addEventListener('scroll',()=>{const g=$('cGrid'),dy=g.scrollTop-LIVE.y;LIVE.y=g.scrollTop;if(!dy)return;
+ const H=innerHeight||1;document.documentElement.style.setProperty('--ts',(g.scrollTop*.4%80).toFixed(1)+'px');
+ LIVE.ph+=dy/260; // scrolling down moves the band one way, up the other; it crosses a cart every ~260px of scrolling
+ g.querySelectorAll('.tile:not([hidden]) .rare').forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom<0||r.top>H)return;
+  const f=((LIVE.ph+r.top/H*.35)%1+1)%1;el.style.setProperty('--tp',(68-f*36).toFixed(2)+'%')}); // same diagonal always; f wraps while the band is off the photo, so no visible jump; rows a little out of step
+ liveKick(Math.min(.5,Math.abs(dy)*.02))},{passive:true});
+let livePt=null;
+$('gPh').addEventListener('pointermove',e=>{const ph=$('gPh');if(!ph.classList.contains('rare'))return;const r=pageRect(ph),[x,y]=pagePt(e.clientX,e.clientY);
+ const f=Math.max(0,Math.min(1,((x-r.left)/r.width+(y-r.top)/r.height)/2));ph.style.setProperty('--tp',(68-f*36).toFixed(2)+'%');
+ document.documentElement.style.setProperty('--ts',(x*.6%80).toFixed(1)+'px');const mv=livePt?Math.hypot(x-livePt[0],y-livePt[1]):0;livePt=[x,y];liveKick(Math.min(.5,mv*.03))});
+$('gPh').addEventListener('pointerleave',()=>{livePt=null});
+setInterval(()=>{if(LIVE.e>.005){LIVE.e*=.9;if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}},60); // fades out when movement stops
 function applyOwn(v,add,drop=[]){const s=new Set(OWN_CODES);drop.forEach(c=>s.delete(c));add?s.add(v):s.delete(v);setOwned([...s]);
  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}markEdit();
  if(add){addRecent([v]);if(lastBlob)keepPhoto(v,lastBlob,true)} // the cart's photo goes into the collection with it
