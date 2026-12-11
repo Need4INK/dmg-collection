@@ -1624,7 +1624,7 @@ function liveSweep(dir,els=[$('gPh')],D=900){const b=dir>0?32:68,run=liveSw&&liv
 $('gv').addEventListener('touchstart',e=>{liveTy=e.touches.length===1&&!$('gPh').contains(e.target)?pagePt(e.touches[0].clientX,e.touches[0].clientY)[1]:null},{passive:true});
 $('gv').addEventListener('touchmove',e=>{if(liveTy==null||!$('gPh').classList.contains('rare'))return;
  const dy=liveTy-pagePt(e.touches[0].clientX,e.touches[0].clientY)[1];if(Math.abs(dy)<8)return;
- liveTy=null;liveSweep(dy>0?1:-1)},{passive:true}); // needs ~8px of travel; one pass per touch
+ liveTy=null;liveSweep(dy>0?1:-1,[$('gPh')],3000)},{passive:true}); // same 3 s as the catalog swipe pass // needs ~8px of travel; one pass per touch
 $('gv').addEventListener('touchend',()=>{liveTy=null},{passive:true});
 // Catalog with too few tiles to scroll (e.g. filtered): the swipe only rubber-bands, so it triggers the same one full pass on every
 // visible rare tile, in the swipe's direction. When the grid can scroll, scrolling drives the band as before.
