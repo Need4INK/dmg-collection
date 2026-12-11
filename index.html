@@ -315,6 +315,12 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .ghost.rare::after{opacity:.25}
 @keyframes foil{0%,25%{-webkit-mask-position:100% 0;mask-position:100% 0;background-position:0 0,0 0}75%,100%{-webkit-mask-position:0 0;mask-position:0 0;background-position:0 0,80px 0}}
 @media (prefers-reduced-motion:reduce){.rare .cart::after,.ghost.rare::after{animation:none;-webkit-mask-position:50% 0;mask-position:50% 0}}
+/* Catalog extra-filter slot (4th button) + its panel, dropped over the top of the grid (nothing moves) */
+.seg{position:relative;z-index:21}.seg button .cv{display:inline-block;margin-left:3px;font-size:9px;font-style:normal;opacity:.8;vertical-align:1px}.seg button b{font-weight:inherit}
+.xf{position:absolute;left:0;right:0;top:calc(100% + 6px);padding:4px;border-radius:12px;background:#2a2730;box-shadow:0 8px 24px rgba(0,0,0,.6);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.xf[hidden]{display:none}
+.xf button{background:#1c1a20}.xf button.on{background:#3a3740;color:#fff}
+/* Game page: the same holo glint on a rare game's photo */
+#gPh.rare .cart::after{opacity:.6}
 </style>
 </head>
 <body>
@@ -363,7 +369,8 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
     <button data-f="all" class="on">All <span></span></button>
     <button data-f="own">Owned <span></span></button>
     <button data-f="miss">Missing <span></span></button>
-    <button data-f="multi">Multi <span></span></button>
+    <button data-f="x" id="cX"><b id="cXn">Multi</b> <span></span><i class="cv" aria-hidden="true">▾</i></button>
+    <div class="xf" id="cXf" hidden></div>
   </div>
   <div class="tiles" id="cGrid"></div>
 </div>
@@ -1710,7 +1717,7 @@ function clearScan(){showZoom(null);scanEd=null;src=null;srcData=null;quad=null;
  view.style.display='none';$('empty').style.display='';for(const id of ['auto','reset','flip','save','lum'])$(id).disabled=true;setLum(0);wraw=null;
  if(outURL){URL.revokeObjectURL(outURL);outURL=null}$('outImg').src=PLACE;$('outMeta').innerHTML=`<b>${OW}×${OH}</b> · –`;
  $('code').value='';codeChanged();status('')}
-function go(id,push=true){if(id===cur)return refresh();if(push){stack.push(cur);try{history.pushState(null,'')}catch(e){}}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
+function go(id,push=true){$('cXf').hidden=true;if(id===cur)return refresh();if(push){stack.push(cur);try{history.pushState(null,'')}catch(e){}}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
  if(cur==='gv'&&gEditing&&id!=='scan')endEdit(); // left without Save: edits are dropped (a trip to the scanner from the photo keeps them)
  if(id==='gv'&&gEditing&&gScanOwn){for(const r of gRows){const c=r.c.trim().toUpperCase();if(OWN_CODES.has(c)!==gScanOwn.has(c))r.own=OWN_CODES.has(c)}} // ownership changed in the scanner
  gScanOwn=null;$('fab').hidden=id==='gv'&&gEditing;
@@ -1806,12 +1813,24 @@ function fillTile(t){const i=+t.dataset.g,own=OWN_GAMES.has(i);t.querySelectorAl
 function drawCat(){if(!built)buildCat();const g=$('cGrid');
  if(dirty){g.querySelectorAll('.tile[data-g]').forEach(fillTile);dirty=false;loadThumbs(g)}
  $('cCnt').innerHTML=`${OWN_GAMES.size}<small> / ${TOTAL}</small>`;
- const sp=$('cSeg').querySelectorAll('span');sp[0].textContent=TOTAL;sp[1].textContent=OWN_GAMES.size;sp[2].textContent=TOTAL-OWN_GAMES.size;sp[3].textContent=[...OWN_GAMES.values()].filter(v=>v.length>1).length;applyFilter()}
-function setFilter(f){filt=f;$('cSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));if(built)applyFilter()}
+ const sp=$('cSeg').querySelectorAll('span');sp[0].textContent=TOTAL;sp[1].textContent=OWN_GAMES.size;sp[2].textContent=TOTAL-OWN_GAMES.size;sp[3].textContent=xCount(xSel);$('cXn').textContent=XF[xSel][0];drawXf();applyFilter()}
+// Extra filters: the 4th button is a slot showing the last one used (default Multi). Tap: switch it on; tap again while on: a small panel
+// over the grid lists them all with counts; picking one puts it in the slot. Add future filters to XF (name, test on the game index).
+const XF={multi:['Multi',i=>(OWN_GAMES.get(i)||[]).length>1],rare:['Rare',i=>isRare(GAMES[i])]};let xSel='multi';
+const xCount=k=>GAMES.reduce((n,g,i)=>n+(g&&XF[k][1](i)?1:0),0);
+function drawXf(){$('cXf').innerHTML=Object.keys(XF).map(k=>`<button data-x="${k}"${filt===k?' class="on"':''}>${XF[k][0]} <span>${xCount(k)}</span></button>`).join('')}
+function setFilter(f){filt=f;$('cXf').hidden=true;$('cSeg').querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===f||(b.dataset.f==='x'&&f in XF)));if(built)applyFilter()}
 function applyFilter(){const q=$('cQ').value.trim().toLowerCase();
  $('cGrid').querySelectorAll('.tile[data-g]').forEach(t=>{const i=+t.dataset.g,own=OWN_GAMES.has(i),G=GAMES[i];
-  let ok=filt==='all'||(filt==='multi'?(OWN_GAMES.get(i)||[]).length>1:(filt==='own')===own);if(ok&&q)ok=G[0].toLowerCase().includes(q)||G[1].some(c=>c.toLowerCase().includes(q));t.hidden=!ok});$('cNew').hidden=filt!=='all'} // + Add new cart only under All
-$('cSeg').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){setFilter(b.dataset.f);$('cGrid').scrollTop=0}});
+  let ok=filt==='all'||(filt in XF?XF[filt][1](i):(filt==='own')===own);if(ok&&q)ok=G[0].toLowerCase().includes(q)||G[1].some(c=>c.toLowerCase().includes(q));t.hidden=!ok});$('cNew').hidden=filt!=='all'} // + Add new cart only under All
+$('cSeg').addEventListener('click',e=>{const x=e.target.closest('[data-x]');
+ if(x){xSel=x.dataset.x;$('cXn').textContent=XF[xSel][0];$('cX').querySelector('span').textContent=xCount(xSel);setFilter(xSel);drawXf();$('cGrid').scrollTop=0;return}
+ const b=e.target.closest('[data-f]');if(!b)return;
+ if(b.dataset.f==='x'){if(filt===xSel){drawXf();$('cXf').hidden=!$('cXf').hidden}else{setFilter(xSel);$('cGrid').scrollTop=0}return}
+ setFilter(b.dataset.f);$('cGrid').scrollTop=0});
+let xfEat=0; // a tap outside closes the panel and does nothing else (its click is swallowed)
+document.addEventListener('pointerdown',e=>{if(!$('cXf').hidden&&!e.target.closest('#cSeg')){$('cXf').hidden=true;xfEat=Date.now()}},true);
+document.addEventListener('click',e=>{if(xfEat&&Date.now()-xfEat<600){xfEat=0;e.preventDefault();e.stopPropagation()}},true);
 function setQuery(v){$('cQ').value=v;$('cQx').hidden=!v;applyFilter();$('cGrid').scrollTop=0}
 $('cQ').addEventListener('input',()=>setQuery($('cQ').value));
 $('cQx').addEventListener('click',()=>{setQuery('');$('cQ').focus()});
@@ -1852,7 +1871,7 @@ const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+
   if(fk!=null){const el=$('gVars').querySelector(`input[data-k="${fk}"]`);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}}
  else $('gVars').innerHTML=G[1].map(c=>{const o=isOwn(c),s=c.split('-').pop();
   return `<button class="vr${o?' on':''}${c===sel?' sel':''}" data-c="${c}">${FLAG(o)}<span class="cd">${c}</span><span>${esc(REGIONS[s]||s)}</span>${PHOTOS.has(c)?PHI_Y:PHI_N}</button>`}).join('');
- const ph=$('gPh'),tap=gEditing&&!gNew&&!!sel&&BY_CODE.get(sel)===i;ph.classList.toggle('tap',tap);$('fab').hidden=gEditing;
+ const ph=$('gPh'),tap=gEditing&&!gNew&&!!sel&&BY_CODE.get(sel)===i;ph.classList.toggle('tap',tap);ph.classList.toggle('rare',!gNew&&isRare(G));$('fab').hidden=gEditing;
  ph.innerHTML=(own||has?`<span class="cart"><img alt="${esc(G[0])} · ${sel}" src="${PLACE}"></span>`:'<span class="ghost"></span>')+(tap?PENW:'');
  if(has){const d=gEditing&&gPhD.get(sel),r=d?{full:d}:await idb('readonly',s=>s.get(sel));if(r&&gIdx===i&&gSel===sel&&cur==='gv'){if(gURL)URL.revokeObjectURL(gURL);gURL=URL.createObjectURL(r.full);const im=ph.querySelector('img');if(im)im.src=gURL}}}
 // Moving a code (renamed variant) carries its ownership, recent entry and photo; dropping one removes them.
