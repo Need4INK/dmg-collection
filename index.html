@@ -326,23 +326,16 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 html.live .rare .cart::after,html.live .ghost.rare::after{animation:none;-webkit-mask-position:var(--tp,68%) 0;mask-position:var(--tp,68%) 0;background-position:0 0,var(--ts,0px) 0;opacity:calc(.55*var(--to,0))}
 html.live #gPh.rare .cart::after{opacity:calc(.6*var(--to,0))}
 html.live .ghost.rare::after{opacity:calc(.25*var(--to,0))}
-/* Game page photo: the timed glint wanders irregularly (13 s loop): a slow pass with two hesitations, a peek from the far side that
-   backs out, then a quick return pass with a brief catch. */
-#gPh.rare .cart::after{animation:foilgp 13s ease-in-out infinite}
+/* Game page photo, idle glint (10 s, the user's pattern RRR LL RRRRRRRRR pause LLLLLLLLLLLL): in a little, a short step back,
+   a long glide across and out, a pause off the photo, then one long glide back. Eased per segment so turns are smooth. */
+#gPh.rare .cart::after{animation:foilgp 10s infinite}
 @keyframes foilgp{
- 0%,3%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0px 0}
- 11%{-webkit-mask-position:55% 0;mask-position:55% 0;background-position:0 0,26px 0}
- 14%{-webkit-mask-position:57% 0;mask-position:57% 0;background-position:0 0,21px 0}
- 19%{-webkit-mask-position:50% 0;mask-position:50% 0;background-position:0 0,40px 0}
- 22%{-webkit-mask-position:51.5% 0;mask-position:51.5% 0;background-position:0 0,37px 0}
- 30%,38%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}
- 46%{-webkit-mask-position:45% 0;mask-position:45% 0;background-position:0 0,52px 0}
- 52%{-webkit-mask-position:41% 0;mask-position:41% 0;background-position:0 0,61px 0}
- 55%{-webkit-mask-position:44% 0;mask-position:44% 0;background-position:0 0,55px 0}
- 62%,70%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}
- 75%{-webkit-mask-position:50% 0;mask-position:50% 0;background-position:0 0,44px 0}
- 77%{-webkit-mask-position:48.5% 0;mask-position:48.5% 0;background-position:0 0,47px 0}
- 82%,100%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0px 0}
+ 0%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0.0px 0;animation-timing-function:cubic-bezier(.3,0,.6,1)}
+ 12%{-webkit-mask-position:56% 0;mask-position:56% 0;background-position:0 0,26.4px 0;animation-timing-function:cubic-bezier(.4,0,.6,1)}
+ 20%{-webkit-mask-position:60% 0;mask-position:60% 0;background-position:0 0,17.6px 0;animation-timing-function:cubic-bezier(.4,0,.5,1)}
+ 50%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,79.2px 0;animation-timing-function:linear}
+ 62%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,79.2px 0;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+ 100%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0.0px 0;animation-timing-function:linear}
 }
 @media (prefers-reduced-motion:reduce){#gPh.rare .cart::after{animation:none}}
 html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still takes over */
