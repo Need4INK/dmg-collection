@@ -301,7 +301,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 /* Rare/High Value switch = checkbox (one line at 13px): white box ~ the text height; when on, a green tick leaps out of it */
 #enG .flag{margin:0;width:16px;height:16px;border-width:2px;border-radius:3px;border-color:#e8e6ea;overflow:visible}
 #enG[aria-checked=true] .flag::after{content:"";position:absolute;left:4.5px;top:-7px;width:6px;height:13.5px;border:solid var(--lcd);border-width:0 2.5px 2.5px 0;border-radius:0 0 2px 0;transform:rotate(40deg)}
-/* Rare/High Value game (catalog): holo-foil glint, like a rare trading card. Every 5 s a narrow band of rainbow sheen with a white core
+/* Rare/High Value game (catalog): holo-foil glint, like a rare trading card. Every ~2 s a narrow band of rainbow sheen with a white core
    sweeps diagonally across the cart photo, its colours shifting as it passes. Inside the cart only (clipped by its shape); grey frame untouched;
    fades with a faded (not owned) photo; fainter on a dashed no-photo tile. */
 .rare .cart{position:relative}
@@ -311,9 +311,9 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
  mix-blend-mode:color-dodge;opacity:.55;
  -webkit-mask:linear-gradient(115deg,transparent 46.5%,#000 49%,#000 51%,transparent 53.5%) no-repeat;-webkit-mask-size:900% 100%;
  mask:linear-gradient(115deg,transparent 46.5%,#000 49%,#000 51%,transparent 53.5%) no-repeat;mask-size:900% 100%;
- animation:foil 5s ease-in-out infinite alternate} /* alternate: one pass left→right, the next right→left (same diagonal) */
+ animation:foil 4.2s ease-in-out infinite alternate} /* alternate: one pass left→right, the next right→left (same diagonal) */
 .ghost.rare::after{opacity:.25}
-@keyframes foil{0%,20%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0 0}80%,100%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}} /* band starts and ends fully off the photo (incl. corners) */
+@keyframes foil{0%,23.81%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0 0}76.19%,100%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}} /* band starts and ends fully off the photo (incl. corners) */
 @media (prefers-reduced-motion:reduce){.rare .cart::after,.ghost.rare::after{animation:none;-webkit-mask-position:50% 0;mask-position:50% 0}}
 /* Catalog extra-filter slot (4th button) + its panel, dropped over the top of the grid (nothing moves) */
 .seg{position:relative;z-index:21}.seg button .cv{display:inline-block;width:0;height:0;margin-left:5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid currentColor;vertical-align:1px} /* ▾ drawn with CSS: same size on every phone (iOS drew the ▾ glyph small) */.seg button b{font-weight:inherit}
@@ -1633,7 +1633,7 @@ let liveCy=null;
 $('cGrid').addEventListener('touchstart',e=>{const g=$('cGrid');liveCy=e.touches.length===1&&g.scrollHeight<=g.clientHeight+1?pagePt(e.touches[0].clientX,e.touches[0].clientY)[1]:null},{passive:true});
 $('cGrid').addEventListener('touchmove',e=>{if(liveCy==null)return;
  const dy=liveCy-pagePt(e.touches[0].clientX,e.touches[0].clientY)[1];if(Math.abs(dy)<8)return;liveCy=null;
- const els=[...$('cGrid').querySelectorAll('.tile:not([hidden]) .rare')];if(els.length)liveSweep(dy>0?1:-1,els,3000)},{passive:true}); // 3 s = the catalog idle sweep's crossing (foil: 20%→80% of 5 s)
+ const els=[...$('cGrid').querySelectorAll('.tile:not([hidden]) .rare')];if(els.length)liveSweep(dy>0?1:-1,els,2200)},{passive:true}); // 2.2 s per crossing, like every automatic pass (catalog idle sweep, Game page)
 $('cGrid').addEventListener('touchend',()=>{liveCy=null},{passive:true});
 setInterval(()=>{if(LIVE.e>.005){LIVE.e*=.9;if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}},60); // fades out when movement stops
 function applyOwn(v,add,drop=[]){const s=new Set(OWN_CODES);drop.forEach(c=>s.delete(c));add?s.add(v):s.delete(v);setOwned([...s]);
