@@ -309,14 +309,14 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
  background:linear-gradient(115deg,transparent 44%,rgba(255,255,255,.75) 50%,transparent 56%) 0 0/100% 100% no-repeat,
   repeating-linear-gradient(115deg,#ff4d6d 0,#ffd23f 16px,#4dff88 32px,#3fd0ff 48px,#a46bff 64px,#ff4d6d 80px);
  mix-blend-mode:color-dodge;opacity:.55;
- -webkit-mask:linear-gradient(115deg,transparent 41%,#000 48%,#000 52%,transparent 59%) no-repeat;-webkit-mask-size:300% 100%;
- mask:linear-gradient(115deg,transparent 41%,#000 48%,#000 52%,transparent 59%) no-repeat;mask-size:300% 100%;
+ -webkit-mask:linear-gradient(115deg,transparent 46.5%,#000 49%,#000 51%,transparent 53.5%) no-repeat;-webkit-mask-size:900% 100%;
+ mask:linear-gradient(115deg,transparent 46.5%,#000 49%,#000 51%,transparent 53.5%) no-repeat;mask-size:900% 100%;
  animation:foil 5s ease-in-out infinite}
 .ghost.rare::after{opacity:.25}
-@keyframes foil{0%,25%{-webkit-mask-position:100% 0;mask-position:100% 0;background-position:0 0,0 0}75%,100%{-webkit-mask-position:0 0;mask-position:0 0;background-position:0 0,80px 0}}
+@keyframes foil{0%,20%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0 0}80%,100%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}} /* band starts and ends fully off the photo (incl. corners) */
 @media (prefers-reduced-motion:reduce){.rare .cart::after,.ghost.rare::after{animation:none;-webkit-mask-position:50% 0;mask-position:50% 0}}
 /* Catalog extra-filter slot (4th button) + its panel, dropped over the top of the grid (nothing moves) */
-.seg{position:relative;z-index:21}.seg button .cv{display:inline-block;margin-left:3px;font-size:15px;line-height:0;font-style:normal;vertical-align:1px} /* centred on the text (measured: within 1 device px) */.seg button b{font-weight:inherit}
+.seg{position:relative;z-index:21}.seg button .cv{display:inline-block;width:0;height:0;margin-left:5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid currentColor;vertical-align:1px} /* ▾ drawn with CSS: same size on every phone (iOS drew the ▾ glyph small) */.seg button b{font-weight:inherit}
 .xf{position:absolute;left:0;right:0;top:calc(100% + 6px);padding:4px;border-radius:12px;background:#2a2730;box-shadow:0 8px 24px rgba(0,0,0,.6);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.xf[hidden]{display:none}
 .xf button{background:#1c1a20}.xf button.on{background:#3a3740;color:#fff}
 /* Game page: the same holo glint on a rare game's photo */
@@ -369,7 +369,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
     <button data-f="all" class="on">All <span></span></button>
     <button data-f="own">Owned <span></span></button>
     <button data-f="miss">Missing <span></span></button>
-    <button data-f="x" id="cX"><b id="cXn">Multi</b> <span></span><i class="cv" aria-hidden="true">▾</i></button>
+    <button data-f="x" id="cX"><b id="cXn">Multi</b> <span></span><i class="cv" aria-hidden="true"></i></button>
     <div class="xf" id="cXf" hidden></div>
   </div>
   <div class="tiles" id="cGrid"></div>
