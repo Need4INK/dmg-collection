@@ -1614,7 +1614,7 @@ $('gPh').addEventListener('pointerleave',()=>{livePt=null});
 // Game page: a vertical swipe anywhere on the page (even with nothing to scroll, as iOS rubber-bands) starts one full glint pass
 // across the photo: finger up (= scrolling down) → band travels right, finger down → left. One pass per swipe; the swipe only picks the direction.
 let liveTy=null,liveSw=0;
-function liveSweep(dir,els=[$('gPh')]){const t0=performance.now(),D=900,a=dir>0?68:32,b=dir>0?32:68;liveSw=1;
+function liveSweep(dir,els=[$('gPh')],D=900){const t0=performance.now(),a=dir>0?68:32,b=dir>0?32:68;liveSw=1;
  (function st(t){const k=Math.min(1,(t-t0)/D),q=k<.5?2*k*k:1-2*(1-k)*(1-k),tp=a+(b-a)*q; // ease in-out
   els.forEach(el=>el.style.setProperty('--tp',tp.toFixed(2)+'%'));document.documentElement.style.setProperty('--ts',((68-tp)*2.2).toFixed(1)+'px');
   liveKick(1);if(k<1)requestAnimationFrame(st);else liveSw=0})(t0)}
@@ -1629,7 +1629,7 @@ let liveCy=null;
 $('cGrid').addEventListener('touchstart',e=>{const g=$('cGrid');liveCy=e.touches.length===1&&g.scrollHeight<=g.clientHeight+1?pagePt(e.touches[0].clientX,e.touches[0].clientY)[1]:null},{passive:true});
 $('cGrid').addEventListener('touchmove',e=>{if(liveCy==null||liveSw)return;
  const dy=liveCy-pagePt(e.touches[0].clientX,e.touches[0].clientY)[1];if(Math.abs(dy)<8)return;liveCy=null;
- const els=[...$('cGrid').querySelectorAll('.tile:not([hidden]) .rare')];if(els.length)liveSweep(dy>0?1:-1,els)},{passive:true});
+ const els=[...$('cGrid').querySelectorAll('.tile:not([hidden]) .rare')];if(els.length)liveSweep(dy>0?1:-1,els,3000)},{passive:true}); // 3 s = the catalog idle sweep's crossing (foil: 20%→80% of 5 s)
 $('cGrid').addEventListener('touchend',()=>{liveCy=null},{passive:true});
 setInterval(()=>{if(LIVE.e>.005){LIVE.e*=.9;if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}},60); // fades out when movement stops
 function applyOwn(v,add,drop=[]){const s=new Set(OWN_CODES);drop.forEach(c=>s.delete(c));add?s.add(v):s.delete(v);setOwned([...s]);
