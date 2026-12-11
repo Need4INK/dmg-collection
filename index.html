@@ -311,7 +311,7 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
  mix-blend-mode:color-dodge;opacity:.55;
  -webkit-mask:linear-gradient(115deg,transparent 46.5%,#000 49%,#000 51%,transparent 53.5%) no-repeat;-webkit-mask-size:900% 100%;
  mask:linear-gradient(115deg,transparent 46.5%,#000 49%,#000 51%,transparent 53.5%) no-repeat;mask-size:900% 100%;
- animation:foil 5s ease-in-out infinite}
+ animation:foil 5s ease-in-out infinite alternate} /* alternate: one pass left→right, the next right→left (same diagonal) */
 .ghost.rare::after{opacity:.25}
 @keyframes foil{0%,20%{-webkit-mask-position:68% 0;mask-position:68% 0;background-position:0 0,0 0}80%,100%{-webkit-mask-position:32% 0;mask-position:32% 0;background-position:0 0,80px 0}} /* band starts and ends fully off the photo (incl. corners) */
 @media (prefers-reduced-motion:reduce){.rare .cart::after,.ghost.rare::after{animation:none;-webkit-mask-position:50% 0;mask-position:50% 0}}
