@@ -131,6 +131,8 @@ body{display:block}
 .gtl{flex:1;height:48px;margin-top:-4px;display:flex;align-items:center;color:#1a181d}
 .gtl b{font:700 22px/1.1 Jost,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .gtl b.fitm{display:block;-webkit-line-clamp:none}
+.gtw{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;max-height:48px;overflow:hidden}
+#gA{font:500 11px/13px Inter,system-ui,sans-serif;font-style:normal;color:rgba(26,24,29,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}#gA[hidden]{display:none}
 #gv .ghead{margin-top:-70px;padding-left:14px;align-items:flex-start;position:relative;z-index:1}
 #gv .gtx{padding:68px 0 0}
 .rslot{flex:none;width:92px;height:40px;margin-top:0;display:grid;place-items:center start} /* same box as the counter: back is centred on it, left edge on the search bar's */#cat .rslot .back,#bk .rslot .back{width:40px;height:40px}
@@ -343,6 +345,9 @@ html.live .ghost.rare::after{opacity:calc(.25*var(--to,0))}
 html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still takes over */
 /* No visible scroll bars anywhere (the catalog grid, lists) */
 *{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+#gO.none{color:#f5a623} /* Owned · 0 of X: orange (the pencil's orange); green once one is owned */
+#gv .gtx{position:relative}#gL{position:absolute;left:0;top:10px;display:flex;gap:10px}#gL a{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;-webkit-tap-highlight-color:transparent}#gL img{display:block;width:36px;height:36px}#gLd{background:#1a181d}#gLd img{width:auto;height:28px}#gL a.off{filter:grayscale(1);opacity:.35;pointer-events:none} /* v139 links */
+.vr .lg,.vr.ed .rg{flex:none;width:84px;display:flex;gap:2px;justify-content:flex-end;text-align:right;overflow:visible;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.5px;white-space:nowrap}.vr .lg i,.vr .rg i{font-style:normal;width:19.5px;text-align:center} /* v139 languages: fixed slots, right-aligned next to the camera */
 </style>
 </head>
 <body>
@@ -403,11 +408,11 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
   <div class="banner">
     <div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">GAME</span></div>
     <i class="bband bst brs" aria-hidden="true"></i>
-    <div class="bnr"><div class="rslot"><button class="back" data-back aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button></div><div class="gtl"><b id="gT"></b><input id="gTi" hidden maxlength="80" placeholder="Game name" autocomplete="off" enterkeyhint="done"></div></div>
+    <div class="bnr"><div class="rslot"><button class="back" data-back aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button></div><div class="gtl"><span class="gtw"><b id="gT"></b><i id="gA" hidden></i></span><input id="gTi" hidden maxlength="80" placeholder="Game name" autocomplete="off" enterkeyhint="done"></div></div>
   </div>
   <div class="ghead">
     <div class="gphw"><div class="gph" id="gPh"></div><span class="cust" id="gC" hidden></span></div>
-    <div class="gtx"><span id="gY"></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false"><span>Rare/High Value</span><span class="flag" aria-hidden="true"></span></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
+    <div class="gtx"><div id="gL"><a id="gLy" target="_blank" rel="noopener" aria-label="Video"><img src="icons/link-yt.png" alt=""></a><a id="gLd" target="_blank" rel="noopener" aria-label="Game Boy database page"><img src="icons/link-gbdb.png" alt=""></a></div><span id="gY"></span><span id="gG" hidden></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false"><span>Rare/High Value</span><span class="flag" aria-hidden="true"></span></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
   <div class="gpop" id="gNp" hidden></div>
   </div>
   <div class="card vars" id="gVars"></div>
@@ -1877,18 +1882,31 @@ function fillTile(t){const i=+t.dataset.g,own=OWN_GAMES.has(i);t.querySelectorAl
 function drawCat(){if(!built)buildCat();const g=$('cGrid');
  if(dirty){g.querySelectorAll('.tile[data-g]').forEach(fillTile);dirty=false;loadThumbs(g)}
  $('cCnt').innerHTML=`${OWN_GAMES.size}<small> / ${TOTAL}</small>`;
- const sp=$('cSeg').querySelectorAll('span');sp[0].textContent=TOTAL;sp[1].textContent=OWN_GAMES.size;sp[2].textContent=TOTAL-OWN_GAMES.size;sp[3].textContent=xCount(xSel);$('cXn').textContent=XF[xSel][0];drawXf();applyFilter()}
+ const sp=$('cSeg').querySelectorAll('span');sp[0].textContent=TOTAL;sp[1].textContent=OWN_GAMES.size;sp[2].textContent=TOTAL-OWN_GAMES.size;sp[3].textContent=xCount(xSel);$('cXn').textContent=xName(xSel);drawXf();applyFilter()}
 // Extra filters: the 4th button is a slot showing the last one used (default Multi). Tap: switch it on; tap again while on: a small panel
 // over the grid lists them all with counts; picking one puts it in the slot. Add future filters to XF (name, test on the game index).
-const XF={multi:['Multi',i=>(OWN_GAMES.get(i)||[]).length>1],rare:['Rare',i=>isRare(GAMES[i])]};let xSel='multi';
+const XF={multi:['Multi',i=>(OWN_GAMES.get(i)||[]).length>1],rare:['Rare',i=>isRare(GAMES[i])]};
+// Genres (v139): one panel button each, after Multi and Rare; the slot shows "Genre" (genre names don't fit it). Added games have no genre.
+typeof DMG_GENRES!=='undefined'&&DMG_GENRES.forEach((n,j)=>XF['g'+j]=[n,i=>DMG_GENRE[GAMES[i].k]===j]);
+// Search: case and accents ignored (Asterix finds Astérix); also matches alternative and older titles.
+const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'");
+// Video / database links (v139): two 36px round buttons in the banner strip above the year line; grey and untappable when the game has no link or the phone is offline.
+let lnK=null;function setLinks(k){lnK=k;const l=(k!=null&&typeof DMG_LINK!=='undefined'&&DMG_LINK[k])||['',''],on=navigator.onLine!==false;
+ [['gLy',l[0]&&'https://www.youtube.com/watch?v='+l[0]],['gLd',l[1]&&'https://www.game-boy-database.com/game-'+l[1]+'.html']].forEach(([id,u])=>{const a=$(id);if(u&&on)a.href=u;else a.removeAttribute('href');a.classList.toggle('off',!(u&&on))})}
+addEventListener('online',()=>setLinks(lnK));addEventListener('offline',()=>setLinks(lnK));
+// Variant rows show the cart's languages (v139, replaces the region name): at most 3 (EN DE FR first, then by how common), "+N" for the rest.
+const BASE_CODES=new Set(BASE.flatMap(g=>g[1]));
+function langTxt(c){c=String(c||'').trim().toUpperCase();if(typeof DMG_LANG==='undefined')return '';let l=DMG_LANG[c.slice(4)];
+ if(!l){if(!BASE_CODES.has(c)||DMG_NOLANG.includes(c))return '';l='EN'}const p=l.split(' '),t=p.length>3?[...p.slice(0,3),'+'+(p.length-3)]:p;return t.map(x=>'<i>'+x+'</i>').join('')}
+const xName=k=>k[0]==='g'?'Genre':XF[k][0];let xSel='multi';
 const xCount=k=>GAMES.reduce((n,g,i)=>n+(g&&XF[k][1](i)?1:0),0);
 function drawXf(){$('cXf').innerHTML=Object.keys(XF).map(k=>`<button data-x="${k}"${filt===k?' class="on"':''}>${XF[k][0]} <span>${xCount(k)}</span></button>`).join('')}
 function setFilter(f){filt=f;$('cXf').hidden=true;$('cSeg').querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===f||(b.dataset.f==='x'&&f in XF)));if(built)applyFilter()}
 function applyFilter(){const q=$('cQ').value.trim().toLowerCase();
  $('cGrid').querySelectorAll('.tile[data-g]').forEach(t=>{const i=+t.dataset.g,own=OWN_GAMES.has(i),G=GAMES[i];
-  let ok=filt==='all'||(filt in XF?XF[filt][1](i):(filt==='own')===own);if(ok&&q)ok=G[0].toLowerCase().includes(q)||G[1].some(c=>c.toLowerCase().includes(q));t.hidden=!ok});$('cNew').hidden=filt!=='all'} // + Add new cart only under All
+  let ok=filt==='all'||(filt in XF?XF[filt][1](i):(filt==='own')===own);if(ok&&q){const nq=fold(q);ok=fold(G[0]).includes(nq)||G[1].some(c=>c.toLowerCase().includes(q))||[...(DMG_ALT[G.k]||[]),...(DMG_AKA[G.k]||[])].some(t=>fold(t).includes(nq))}t.hidden=!ok});$('cNew').hidden=filt!=='all'} // + Add new cart only under All
 $('cSeg').addEventListener('click',e=>{const x=e.target.closest('[data-x]');
- if(x){xSel=x.dataset.x;$('cXn').textContent=XF[xSel][0];$('cX').querySelector('span').textContent=xCount(xSel);setFilter(xSel);drawXf();$('cGrid').scrollTop=0;return}
+ if(x){xSel=x.dataset.x;$('cXn').textContent=xName(xSel);$('cX').querySelector('span').textContent=xCount(xSel);setFilter(xSel);drawXf();$('cGrid').scrollTop=0;return}
  const b=e.target.closest('[data-f]');if(!b)return;
  if(b.dataset.f==='x'){if(filt===xSel){drawXf();$('cXf').hidden=!$('cXf').hidden}else{setFilter(xSel);$('cGrid').scrollTop=0}return}
  setFilter(b.dataset.f);$('cGrid').scrollTop=0});
@@ -1916,29 +1934,34 @@ function endEdit(){gEditing=false;gRows=null;gForgot=null;gPhD=null;gArm=false;i
 const rowCodes=()=>gRows.map(r=>r.c.trim().toUpperCase());
 const isOwn=c=>gEditing?gRows.some(r=>r.c.trim().toUpperCase()===c&&r.own):OWN_CODES.has(c),hasPh=c=>(PHOTOS.has(c)||!!(gEditing&&gPhD.has(c)))&&!(gEditing&&gForgot.has(c));
 // Game title: 22px by default; shrinks only when the name needs more than 2 lines
-function fitT(){const e=$('gT');if(!e||e.hidden||!e.clientWidth)return;e.style.fontSize='';e.classList.add('fitm');let f=22;
- while(f>10&&(e.offsetHeight>f*1.1*2+1||e.scrollWidth>e.clientWidth+1)){f-=.5;e.style.fontSize=f+'px'}e.classList.remove('fitm')}
+// With alternative titles (v139): title on row 1 (line-height 1, may shrink to 17px), alternative titles 11px on rows 2-3;
+// a title that can't fit one line at 17px takes 2 lines (at most 16.5px) and the alternative titles 1 line. Always within the 48px box.
+function fitT(){const e=$('gT'),a=$('gA');if(!e||e.hidden||!e.clientWidth)return;e.style.fontSize='';e.style.lineHeight='';a.style.webkitLineClamp='';e.classList.add('fitm');let f=22;
+ const sz=(lh,n,min)=>{while(f>min&&(e.offsetHeight>f*lh*n+1||e.scrollWidth>e.clientWidth+1)){f-=.5;e.style.fontSize=f+'px'}};
+ if(a.hidden)sz(1.1,2,10);
+ else{e.style.lineHeight='1';sz(1,1,17);if(e.offsetHeight>f+1||e.scrollWidth>e.clientWidth+1){a.style.webkitLineClamp='1';e.style.lineHeight='1.05';f=Math.min(f,16.5);e.style.fontSize=f+'px';sz(1.05,2,10);if(e.offsetHeight<=f*1.05+1)a.style.webkitLineClamp=''}}
+ e.classList.remove('fitm')}
 addEventListener('resize',()=>requestAnimationFrame(fitT));try{document.fonts.ready.then(fitT)}catch(e){}
 async function drawGame(){const i=gIdx,G=gNew?[$('gTi').value,rowCodes().filter(Boolean),$('gYi').value]:GAMES[i];if(!G)return;
  if(!gNew&&!G[1].includes(gSel))gSel=pickSel(i);
  const sel=gSel,own=sel&&isOwn(sel),has=sel&&hasPh(sel),codes=gEditing?rowCodes().filter(Boolean):G[1],mine=codes.filter(isOwn);
  {const t=gEditing?'':NOTES[noteKey(G)]||'';$('gN').hidden=gEditing;$('gN').classList.toggle('empty',!t);$('gNt').textContent=t||'Note';hidePop()}
- $('gT').textContent=G[0];$('gT').hidden=gEditing;fitT();requestAnimationFrame(fitT);$('gTi').hidden=!gEditing;$('gYi').hidden=!gEditing;
+ $('gT').textContent=G[0];$('gT').hidden=gEditing;setLinks(gNew?null:G.k);{const j=gNew||typeof DMG_GENRE==='undefined'?undefined:DMG_GENRE[G.k];$('gG').textContent=j==null?'':DMG_GENRES_FULL[j];$('gG').hidden=j==null}{const al=gNew?[]:(DMG_ALT[G.k]||[]);$('gA').textContent=al.join(' · ');$('gA').hidden=gEditing||!al.length}fitT();requestAnimationFrame(fitT);$('gTi').hidden=!gEditing;$('gYi').hidden=!gEditing;
  $('gY').textContent=gEditing?`${codes.length} variant${codes.length===1?'':'s'}`:`${G[2]} · ${G[1].length} variant${G[1].length>1?'s':''}`;
 const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+(gNew||G.u!=null?'Added':'Edited');
- $('gO').textContent=mine.length?`Owned · ${mine.length} of ${codes.length}`:'Missing';$('gO').className=mine.length?'own':'';
+ $('gO').textContent=`Owned · ${mine.length} of ${codes.length}`;$('gO').className=mine.length?'own':'none';
  $('enG').setAttribute('aria-checked',!gNew&&isRare(G)?'true':'false');$('enG').disabled=gNew;
  $('gVars').classList.toggle('edit',gEditing);$('gEdit').classList.toggle('on',gEditing);$('gEdit').textContent=gEditing?'Save':'Edit game';
  const f=$('gForget'),forgot=gEditing&&sel&&gForgot.has(sel);f.hidden=!gEditing;$('gRow').classList.toggle('solo',!gEditing);$('gRow').classList.toggle('ed',gEditing);
  f.textContent=forgot?'Keep photo':gArm==='photo'?'Tap to confirm':'Forget photo';f.classList.toggle('arm',gArm==='photo');f.disabled=!(sel&&(PHOTOS.has(sel)||gPhD&&gPhD.has(sel)));
  if(gEditing){const ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.k:null,pos=ae&&ae.selectionStart,fn=ae&&ae.id==='gNi';
   $('gVars').innerHTML=`<div class="vr nt"><span>Note</span><label><textarea id="gNi" maxlength="100" rows="3" autocomplete="off" spellcheck="false" enterkeyhint="done">${esc(gNote)}</textarea><b id="gNc">${gNote.length}/100</b></label></div>`+gRows.map((r,k)=>{const c=r.c.trim().toUpperCase(),sx=c.split('-').pop();
-   return `<div class="vr ed${r.own?' on':''}${c&&c===sel?' sel':''}"><button class="tk" data-t="${k}" aria-label="Owned">${FLAG(r.own)}</button><input data-k="${k}" value="${esc(r.c)}" placeholder="DMG-XX-YYY" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><span class="rg">${esc(c?REGIONS[sx]||'':'')}</span><button class="rm${gArm===k?' arm':''}" data-r="${k}" aria-label="Remove variant">${gArm===k?'Delete':'×'}</button></div>`}).join('')
+   return `<div class="vr ed${r.own?' on':''}${c&&c===sel?' sel':''}"><button class="tk" data-t="${k}" aria-label="Owned">${FLAG(r.own)}</button><input data-k="${k}" value="${esc(r.c)}" placeholder="DMG-XX-YYY" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><span class="rg">${c?langTxt(c):''}</span><button class="rm${gArm===k?' arm':''}" data-r="${k}" aria-label="Remove variant">${gArm===k?'Delete':'×'}</button></div>`}).join('')
    +'<button class="vr add" id="gAdd">+ Add variant</button>'+(!gNew&&G.k!=null&&G.k in MODS.e?`<button class="vr rst${gArm==='reset'?' arm':''}" id="gRst">${gArm==='reset'?'Tap again to reset to built-in':'Reset to built-in'}</button>`:'')+(gNew?'':`<button class="vr del${gArm==='game'?' arm':''}" id="gDelB">${gArm==='game'?'Tap again to delete this game':'Delete game'}</button>`);
   if(fn){const el=$('gNi');el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}
   if(fk!=null){const el=$('gVars').querySelector(`input[data-k="${fk}"]`);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}}
  else $('gVars').innerHTML=G[1].map(c=>{const o=isOwn(c),s=c.split('-').pop();
-  return `<button class="vr${o?' on':''}${c===sel?' sel':''}" data-c="${c}">${FLAG(o)}<span class="cd">${c}</span><span>${esc(REGIONS[s]||s)}</span>${PHOTOS.has(c)?PHI_Y:PHI_N}</button>`}).join('');
+  return `<button class="vr${o?' on':''}${c===sel?' sel':''}" data-c="${c}">${FLAG(o)}<span class="cd">${c}</span><span class="lg">${langTxt(c)}</span>${PHOTOS.has(c)?PHI_Y:PHI_N}</button>`}).join('');
  const ph=$('gPh'),tap=gEditing&&!gNew&&!!sel&&BY_CODE.get(sel)===i;ph.classList.toggle('tap',tap);ph.classList.toggle('rare',!gNew&&isRare(G));$('fab').hidden=gEditing;
  ph.innerHTML=(own||has?`<span class="cart"><img alt="${esc(G[0])} · ${sel}" src="${PLACE}"></span>`:'<span class="ghost"></span>')+(tap?PENW:'');
  if(has){const d=gEditing&&gPhD.get(sel),r=d?{full:d}:await idb('readonly',s=>s.get(sel));if(r&&gIdx===i&&gSel===sel&&cur==='gv'){if(gURL)URL.revokeObjectURL(gURL);gURL=URL.createObjectURL(r.full);const im=ph.querySelector('img');if(im)im.src=gURL}}}
@@ -1993,7 +2016,7 @@ $('gVars').addEventListener('click',e=>{
  if(e.target.closest('#gRst')){if(gArm==='reset')return resetGame();gArm='reset';return drawGame()}});
 $('gVars').addEventListener('keydown',e=>{if(e.target.id==='gNi'&&e.key==='Enter'){e.preventDefault();e.target.blur()}}); // one-line note: Enter = done
 $('gVars').addEventListener('input',e=>{if(e.target.id==='gNi'){if(/\n/.test(e.target.value))e.target.value=e.target.value.replace(/\n/g,' ');gNote=e.target.value;$('gNc').textContent=gNote.length+'/100';return}const k=e.target.dataset.k;if(k==null)return;gRows[+k].c=e.target.value;e.target.classList.remove('bad');
- const c=e.target.value.trim().toUpperCase(),rg=e.target.parentNode.querySelector('.rg');if(rg)rg.textContent=REGIONS[c.split('-').pop()]||'';
+ const c=e.target.value.trim().toUpperCase(),rg=e.target.parentNode.querySelector('.rg');if(rg)rg.innerHTML=langTxt(c);
  const n=rowCodes().filter(Boolean).length;$('gY').textContent=`${n} variant${n===1?'':'s'}`});
 ['gTi','gYi'].forEach(id=>{$(id).addEventListener('input',()=>$(id).classList.remove('bad'));$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$(id).blur()})});
 $('enG').addEventListener('click',()=>{const G=GAMES[gIdx],k=noteKey(G);if(gNew||!k)return;RARE.has(k)?RARE.delete(k):RARE.add(k);saveRare();markEdit();dirty=true;drawGame()});
