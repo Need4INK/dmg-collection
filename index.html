@@ -130,6 +130,7 @@ body{display:block}
 #gv .bnr{align-items:flex-start;height:92px}#gv .rslot{width:40px}#gv .rslot .back{width:40px;height:40px}
 .gtl{flex:1;height:48px;margin-top:-4px;display:flex;align-items:center;color:#1a181d}
 .gtl b{font:700 22px/1.1 Jost,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gtl b.fitm{display:block;-webkit-line-clamp:none}
 #gv .ghead{margin-top:-70px;padding-left:14px;align-items:flex-start;position:relative;z-index:1}
 #gv .gtx{padding:68px 0 0}
 .rslot{flex:none;width:92px;height:40px;margin-top:0;display:grid;place-items:center start} /* same box as the counter: back is centred on it, left edge on the search bar's */#cat .rslot .back,#bk .rslot .back{width:40px;height:40px}
@@ -1914,11 +1915,15 @@ function startEdit(G){gEditing=true;gArm=false;gForgot=new Set();gPhD=new Map();
 function endEdit(){gEditing=false;gRows=null;gForgot=null;gPhD=null;gArm=false;if(gNew){gNew=false}}
 const rowCodes=()=>gRows.map(r=>r.c.trim().toUpperCase());
 const isOwn=c=>gEditing?gRows.some(r=>r.c.trim().toUpperCase()===c&&r.own):OWN_CODES.has(c),hasPh=c=>(PHOTOS.has(c)||!!(gEditing&&gPhD.has(c)))&&!(gEditing&&gForgot.has(c));
+// Game title: 22px by default; shrinks only when the name needs more than 2 lines
+function fitT(){const e=$('gT');if(!e||e.hidden||!e.clientWidth)return;e.style.fontSize='';e.classList.add('fitm');let f=22;
+ while(f>10&&(e.offsetHeight>f*1.1*2+1||e.scrollWidth>e.clientWidth+1)){f-=.5;e.style.fontSize=f+'px'}e.classList.remove('fitm')}
+addEventListener('resize',()=>requestAnimationFrame(fitT));try{document.fonts.ready.then(fitT)}catch(e){}
 async function drawGame(){const i=gIdx,G=gNew?[$('gTi').value,rowCodes().filter(Boolean),$('gYi').value]:GAMES[i];if(!G)return;
  if(!gNew&&!G[1].includes(gSel))gSel=pickSel(i);
  const sel=gSel,own=sel&&isOwn(sel),has=sel&&hasPh(sel),codes=gEditing?rowCodes().filter(Boolean):G[1],mine=codes.filter(isOwn);
  {const t=gEditing?'':NOTES[noteKey(G)]||'';$('gN').hidden=gEditing;$('gN').classList.toggle('empty',!t);$('gNt').textContent=t||'Note';hidePop()}
- $('gT').textContent=G[0];$('gT').hidden=gEditing;$('gTi').hidden=!gEditing;$('gYi').hidden=!gEditing;
+ $('gT').textContent=G[0];$('gT').hidden=gEditing;fitT();requestAnimationFrame(fitT);$('gTi').hidden=!gEditing;$('gYi').hidden=!gEditing;
  $('gY').textContent=gEditing?`${codes.length} variant${codes.length===1?'':'s'}`:`${G[2]} · ${G[1].length} variant${G[1].length>1?'s':''}`;
 const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+(gNew||G.u!=null?'Added':'Edited');
  $('gO').textContent=mine.length?`Owned · ${mine.length} of ${codes.length}`:'Missing';$('gO').className=mine.length?'own':'';
