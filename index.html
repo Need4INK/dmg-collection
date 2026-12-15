@@ -1534,6 +1534,15 @@ function buildGames(){MODS.g=MODS.g&&typeof MODS.g==='object'?MODS.g:{};MODS.l=M
  for(const g of mine)at(out,g);GAMES.splice(0,GAMES.length,...out)}
 function saveMods(){try{localStorage.setItem('dmgMods',JSON.stringify(MODS))}catch(e){}}
 try{const m=JSON.parse(localStorage.getItem('dmgMods')||'null');if(okMods(m))MODS=m;else{const l=JSON.parse(localStorage.getItem('dmgGames')||'null');if(okGames(l)){MODS=modsFrom(l);saveMods()}}localStorage.removeItem('dmgGames')}catch(e){}
+// Merged games (DMG_MERGED): codes I added to the old game move to the game it is now part of; its note and Rare flag follow (mergeMarks).
+function mergeMods(){let ch=false;for(const o in DMG_MERGED){if(!(o in MODS.e))continue;const v=MODS.e[o],k=DMG_MERGED[o],b=BASE.find(x=>keyOf(x)===k);delete MODS.e[o];ch=true;if(!v||!b||MODS.e[k]===null)continue;
+ const t=MODS.e[k]||[b[0],b[1].slice(),b[2]],x=v[1].filter(c=>!t[1].includes(c)&&!BASE.some(g=>g[1].includes(c)));if(x.length)MODS.e[k]=[t[0],[...t[1],...x],t[2]]}
+ if(ch)saveMods()}
+function mergeMarks(){let n=false,r=false;for(const o in DMG_MERGED){const a='k'+o,b='k'+DMG_MERGED[o];
+  if(RARE.delete(a)){RARE.add(b);r=true}
+  if(NOTES[a]){const t=NOTES[b]?NOTES[b]+' · '+NOTES[a]:NOTES[a];if(t.length<=100){NOTES[b]=t;delete NOTES[a];n=true}}}
+ if(n)saveNotes();if(r)saveRare()}
+try{mergeMods()}catch(e){}
 // Edits identical to the built-in game (saved with only owned ticks changed) are not edits: drop them.
 try{let ch=false;for(const k in MODS.e){const b=BASE.find(x=>keyOf(x)===k);if(!b){delete MODS.e[k];ch=true;continue}const v=MODS.e[k];if(!v)continue;const n=lockE(b,v);if(JSON.stringify(n)!==JSON.stringify(v)){MODS.e[k]=n;ch=true}if(JSON.stringify(b)===JSON.stringify(n)){delete MODS.e[k];ch=true}}if(ch)saveMods()}catch(e){}
 buildGames();
@@ -1611,6 +1620,7 @@ function saveNotes(){try{localStorage.setItem('dmgNotes',JSON.stringify(NOTES))}
 // Rare: games I flagged as precious (Game page switch), same keys as notes; kept on this phone (dmgRare). Catalog tiles glow green.
 const RARE=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('dmgRare')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}})());
 function saveRare(){try{localStorage.setItem('dmgRare',JSON.stringify([...RARE]))}catch(e){}}
+try{mergeMarks()}catch(e){}
 const isRare=G=>RARE.has(noteKey(G));
 // Live glint (no permission needed): the rare glint follows your own movement instead of the motion sensor (iOS asks for that
 // permission on every launch of a home-screen app). Catalog: scrolling moves the band across each rare cart according to where the
@@ -2143,8 +2153,8 @@ async function bkRestore(){const {z,col,photos}=bkPend;bkPend=null;bkBusy=true;b
   for(let k=0;k<photos.length;k++){$('bT').textContent=`Importing ${k+1} / ${photos.length}`;const code=photos[k].split('/').pop().slice(0,-4).toUpperCase();
    try{const full=new Blob([await entryBytes(z.get(photos[k]))],{type:'image/jpeg'}),thumb=await thumbOf(full);
     await idb('readwrite',s=>s.put({full,thumb,tv:3,t:(col.photos||{})[code]||Date.now()},code));PHOTOS.add(code);n++}catch(e){}}
-  {const m=okMods(col.mods)?col.mods:okGames(col.games)?modsFrom(col.games):null;if(m){MODS=m;saveMods();buildGames();indexGames();built=false}} // backups carry my game-list changes
-  NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();RARE.clear();(Array.isArray(col.rare)?col.rare:[]).forEach(k=>RARE.add(k));saveRare();
+  {const m=okMods(col.mods)?col.mods:okGames(col.games)?modsFrom(col.games):null;if(m){MODS=m;saveMods();mergeMods();buildGames();indexGames();built=false}} // backups carry my game-list changes
+  NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();RARE.clear();(Array.isArray(col.rare)?col.rare:[]).forEach(k=>RARE.add(k));saveRare();mergeMarks();
   setOwned(col.owned);
   try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]));localStorage.setItem('dmgRecent',JSON.stringify(Array.isArray(col.recent)?col.recent.slice(-60):[]))}catch(e){}
  }catch(e){}
