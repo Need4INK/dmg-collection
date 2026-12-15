@@ -1907,7 +1907,7 @@ typeof DMG_GENRES!=='undefined'&&DMG_GENRES.forEach((n,j)=>XF['g'+j]=[n,i=>genre
 const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'");
 // Video / database links (v139): two 36px round buttons in the banner strip above the year line; grey and untappable when the game has no link or the phone is offline.
 let lnK=null;function setLinks(k){lnK=k;const l=(k!=null&&typeof DMG_LINK!=='undefined'&&DMG_LINK[k])||['',''],on=navigator.onLine!==false;
- [['gLy',l[0]&&'https://www.youtube.com/watch?v='+l[0]],['gLd',l[1]&&'https://www.game-boy-database.com/game-'+l[1]+'.html']].forEach(([id,u])=>{const a=$(id);if(u&&on)a.href=u;else a.removeAttribute('href');a.classList.toggle('off',!(u&&on))})}
+ [['gLy',l[0]&&'https://www.youtube.com/watch?v='+l[0]],['gLd',l[1]&&'https://www.game-boy-database.com/gamefamily,'+l[1]+',.html']].forEach(([id,u])=>{const a=$(id);if(u&&on)a.href=u;else a.removeAttribute('href');a.classList.toggle('off',!(u&&on))})}
 addEventListener('online',()=>setLinks(lnK));addEventListener('offline',()=>setLinks(lnK));
 // Variant rows show the cart's languages (v139, replaces the region name): at most 3 (EN DE FR first, then by how common), "+N" for the rest.
 const BASE_CODES=new Set(BASE.flatMap(g=>g[1])),BASE_K=new Map(BASE.map(g=>[keyOf(g),new Set(g[1])]));
