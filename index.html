@@ -348,6 +348,15 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 #gO.none{color:#f5a623} /* Owned · 0 of X: orange (the pencil's orange); green once one is owned */
 #gv .gtx{position:relative}#gL{position:absolute;left:0;top:10px;display:flex;gap:10px}#gL a{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;-webkit-tap-highlight-color:transparent}#gL img{display:block;width:36px;height:36px}#gLd{background:#1a181d}#gLd img{width:auto;height:28px}#gL a.off{filter:grayscale(1);opacity:.35;pointer-events:none} /* v139 links */
 .vr .lg,.vr.ed .rg{flex:none;width:84px;display:flex;gap:2px;justify-content:flex-end;text-align:right;overflow:visible;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.5px;white-space:nowrap}.vr .lg i,.vr .rg i{font-style:normal;width:19.5px;text-align:center} /* v139 languages: fixed slots, right-aligned next to the camera */
+/* v140 Edit game: locked built-in codes, genre and language pickers */
+.vr.ed.lk input{border-color:transparent;background:transparent;color:inherit;padding-left:0;pointer-events:none}.vr.ed.on.lk input{color:#fff}.vr.ed .rm.lkx{visibility:hidden}
+#gG.pick{display:flex;align-items:center;justify-content:space-between;height:30px;box-sizing:border-box;border:1px solid #3b3e44;border-radius:8px;background:#18191c;color:#e8e6ea;font:500 14px Inter,system-ui,sans-serif;padding:0 8px;cursor:pointer}
+#gG.pick i,.lgb i{flex:none;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #a9a4b0}
+.vr.ed .rg .lgb{display:flex;align-items:center;justify-content:flex-end;gap:5px;width:84px;height:30px;box-sizing:border-box;border:1px solid #3b3e44;border-radius:8px;background:#18191c;color:#e8e6ea;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.5px;padding:0 7px}.vr.ed .rg .lgb i{width:0;border-left-width:4px;border-right-width:4px;border-top-width:5px}
+.gpk{top:0;right:auto;z-index:30}.gpk button{height:36px;border:0;border-radius:9px;background:#1c1a20;color:#a9a4b0;padding:0 2px;font:600 12px Inter,system-ui,sans-serif;white-space:nowrap}.gpk button.on{background:#3a3740;color:#fff}.gpk.lpk{grid-template-columns:repeat(4,minmax(0,1fr))}.gpk button{white-space:nowrap}
+.lpk button.on::before{content:'';display:inline-block;width:5px;height:9px;border:solid #9bbc0f;border-width:0 2px 2px 0;transform:rotate(40deg);margin:0 7px 3px 0;vertical-align:middle}
+#gv .gtx.both .sw{margin-top:0} /* added game in Edit game: Year field + genre box both shown; keeps the variant card in place */
+.gip{z-index:31;white-space:pre-line;box-sizing:border-box} /* v140 info pop-up: all alternative titles / all languages */
 </style>
 </head>
 <body>
@@ -412,10 +421,11 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
   </div>
   <div class="ghead">
     <div class="gphw"><div class="gph" id="gPh"></div><span class="cust" id="gC" hidden></span></div>
-    <div class="gtx"><div id="gL"><a id="gLy" target="_blank" rel="noopener" aria-label="Video"><img src="icons/link-yt.png" alt=""></a><a id="gLd" target="_blank" rel="noopener" aria-label="Game Boy database page"><img src="icons/link-gbdb.png" alt=""></a></div><span id="gY"></span><span id="gG" hidden></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false"><span>Rare/High Value</span><span class="flag" aria-hidden="true"></span></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
+    <div class="gtx"><div id="gL"><a id="gLy" target="_blank" rel="noopener" aria-label="Video"><img src="icons/link-yt.png" alt=""></a><a id="gLd" target="_blank" rel="noopener" aria-label="Game Boy database page"><img src="icons/link-gbdb.png" alt=""></a></div><span id="gY"></span><input id="gYi" hidden inputmode="numeric" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="done"><span id="gG" hidden></span><span class="own" id="gO"></span><button class="sw" id="enG" role="switch" aria-checked="false"><span>Rare/High Value</span><span class="flag" aria-hidden="true"></span></button><div class="gnote" id="gN" aria-label="Note"><span id="gNt"></span></div></div>
   <div class="gpop" id="gNp" hidden></div>
   </div>
   <div class="card vars" id="gVars"></div>
+  <div class="gpop gip" id="gIp" hidden></div><div class="xf gpk" id="gGp" hidden></div><div class="xf gpk lpk" id="lgP" hidden></div>
   <div class="two solo" id="gRow"><button id="gForget" hidden>Forget photo</button><button id="gEdit">Edit game</button></div>
 </div>
 
@@ -1514,8 +1524,10 @@ function modsFrom(list){const m={e:{},n:[]},byKey=new Map(BASE.map(g=>[keyOf(g),
  for(const g of list){const k=keyOf(g),b=byKey.get(k);if(b&&!seen.has(k)){seen.add(k);if(JSON.stringify(b)!==JSON.stringify([g[0],g[1],g[2]]))m.e[k]=[g[0],g[1].slice(),g[2]]}else m.n.push({u:u++,g:[g[0],g[1].slice(),g[2]]})}
  for(const k of byKey.keys())if(!seen.has(k))m.e[k]=null;return m}
 const at=(l,g)=>{const t=g[0].toLowerCase();let k=l.findIndex(x=>x[0].toLowerCase()>t);if(k<0)k=l.length;l.splice(k,0,g)};
-function buildGames(){const mine=[],list=[];
- for(const b of BASE){const k=keyOf(b);if(k in MODS.e){const v=MODS.e[k];if(v){const g=[v[0],v[1].slice(),v[2]];g.k=k;mine.push(g)}}else{const g=[b[0],b[1].slice(),b[2]];g.k=k;list.push(g)}}
+// v140: a built-in game's codes and year are locked: my version keeps its name and any codes I added, never the built-in codes' removal/renaming or another year.
+function lockE(b,v){return [v[0],[...b[1],...v[1].filter(c=>!b[1].includes(c))],b[2]]}
+function buildGames(){MODS.g=MODS.g&&typeof MODS.g==='object'?MODS.g:{};MODS.l=MODS.l&&typeof MODS.l==='object'?MODS.l:{};const mine=[],list=[];
+ for(const b of BASE){const k=keyOf(b);if(k in MODS.e){const v=MODS.e[k];if(v){const g=lockE(b,v);g.k=k;mine.push(g)}}else{const g=[b[0],b[1].slice(),b[2]];g.k=k;list.push(g)}}
  for(const x of MODS.n){const g=[x.g[0],x.g[1].slice(),x.g[2]];g.u=x.u;mine.push(g)}
  const used=new Set(mine.flatMap(g=>g[1])); // a code I use wins over the built-in game that also has it
  const out=list.map(g=>{const c=g[1].filter(x=>!used.has(x));if(c.length===g[1].length)return g;const h=[g[0],c,g[2]];h.k=g.k;return h}).filter(g=>g[1].length);
@@ -1523,7 +1535,7 @@ function buildGames(){const mine=[],list=[];
 function saveMods(){try{localStorage.setItem('dmgMods',JSON.stringify(MODS))}catch(e){}}
 try{const m=JSON.parse(localStorage.getItem('dmgMods')||'null');if(okMods(m))MODS=m;else{const l=JSON.parse(localStorage.getItem('dmgGames')||'null');if(okGames(l)){MODS=modsFrom(l);saveMods()}}localStorage.removeItem('dmgGames')}catch(e){}
 // Edits identical to the built-in game (saved with only owned ticks changed) are not edits: drop them.
-try{let ch=false;for(const k in MODS.e){const b=BASE.find(x=>keyOf(x)===k);if(b&&JSON.stringify(b)===JSON.stringify(MODS.e[k])){delete MODS.e[k];ch=true}}if(ch)saveMods()}catch(e){}
+try{let ch=false;for(const k in MODS.e){const b=BASE.find(x=>keyOf(x)===k);if(!b){delete MODS.e[k];ch=true;continue}const v=MODS.e[k];if(!v)continue;const n=lockE(b,v);if(JSON.stringify(n)!==JSON.stringify(v)){MODS.e[k]=n;ch=true}if(JSON.stringify(b)===JSON.stringify(n)){delete MODS.e[k];ch=true}}if(ch)saveMods()}catch(e){}
 buildGames();
 const BY_CODE=new Map(),BY_ID=new Map(),ALL_CODES=[];let TOTAL=0;
 function indexGames(){BY_CODE.clear();BY_ID.clear();ALL_CODES.length=0;TOTAL=GAMES.length;
@@ -1759,7 +1771,7 @@ async function thumbURL(code){if(THUMB.has(code))return THUMB.get(code);const r=
 // Pencil = a game I edited or added (not the built-in version): Game page pill only.
 const PENW='<i class="pw" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13 7l4 4"/></svg></i>';
 const PEN='<svg class="pn" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g transform="rotate(-45 10 10)" stroke="#141416" stroke-width="1.3" stroke-linejoin="round"><path d="M-1 10L5 6.8V13.2Z" fill="#ffe08a"/><path d="M-1 10L1.6 8.6V11.4Z" fill="#141416"/><rect x="5" y="6.8" width="11.5" height="6.4" fill="#f5a623"/><path d="M16.5 6.8H18.6A3.2 3.2 0 0 1 18.6 13.2H16.5Z" fill="#e8453c"/></g></svg>';
-const isMine=i=>{const g=GAMES[i];return !!g&&(g.u!=null||(g.k!=null&&g.k in MODS.e))};
+const isMine=i=>{const g=GAMES[i];return !!g&&(g.u!=null||(g.k!=null&&(g.k in MODS.e||g.k in (MODS.g||{}))))};
 // Tile camera (catalog): one filled camera with a dark lens, at 60% (35% on not-owned tiles, like the photo); green = every code has a photo (owned or not), grey = not every code has a photo; shown on owned tiles and on faded (not owned, some photo) tiles.
 // Count of owned regions (2+) replaces the lens. Edited/added games are flagged on the Game page only.
 const CAMB='M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z';
@@ -1786,7 +1798,7 @@ function clearScan(){showZoom(null);scanEd=null;src=null;srcData=null;quad=null;
  view.style.display='none';$('empty').style.display='';for(const id of ['auto','reset','flip','save','lum'])$(id).disabled=true;setLum(0);wraw=null;
  if(outURL){URL.revokeObjectURL(outURL);outURL=null}$('outImg').src=PLACE;$('outMeta').innerHTML=`<b>${OW}×${OH}</b> · –`;
  $('code').value='';codeChanged();status('')}
-function go(id,push=true){$('cXf').hidden=true;if(id===cur)return refresh();if(push){stack.push(cur);try{history.pushState(null,'')}catch(e){}}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
+function go(id,push=true){$('cXf').hidden=true;hidePk();hideInfo();if(id===cur)return refresh();if(push){stack.push(cur);try{history.pushState(null,'')}catch(e){}}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
  if(cur==='gv'&&gEditing&&id!=='scan')endEdit(); // left without Save: edits are dropped (a trip to the scanner from the photo keeps them)
  if(id==='gv'&&gEditing&&gScanOwn){for(const r of gRows){const c=r.c.trim().toUpperCase();if(OWN_CODES.has(c)!==gScanOwn.has(c))r.own=OWN_CODES.has(c)}} // ownership changed in the scanner
  gScanOwn=null;$('fab').hidden=id==='gv'&&gEditing;
@@ -1887,7 +1899,10 @@ function drawCat(){if(!built)buildCat();const g=$('cGrid');
 // over the grid lists them all with counts; picking one puts it in the slot. Add future filters to XF (name, test on the game index).
 const XF={multi:['Multi',i=>(OWN_GAMES.get(i)||[]).length>1],rare:['Rare',i=>isRare(GAMES[i])]};
 // Genres (v139): one panel button each, after Multi and Rare; the slot shows "Genre" (genre names don't fit it). Added games have no genre.
-typeof DMG_GENRES!=='undefined'&&DMG_GENRES.forEach((n,j)=>XF['g'+j]=[n,i=>DMG_GENRE[GAMES[i].k]===j]);
+// Genre of a game: my choice (MODS.g, v140) or the built-in one.
+const gKey=G=>G.k!=null?G.k:'u'+G.u;
+function genreOf(G){if(!G)return null;const k=gKey(G);if(MODS.g&&k in MODS.g)return MODS.g[k];return G.k!=null&&typeof DMG_GENRE!=='undefined'&&G.k in DMG_GENRE?DMG_GENRE[G.k]:null}
+typeof DMG_GENRES!=='undefined'&&DMG_GENRES.forEach((n,j)=>XF['g'+j]=[n,i=>genreOf(GAMES[i])===j]);
 // Search: case and accents ignored (Asterix finds Astérix); also matches alternative and older titles.
 const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'");
 // Video / database links (v139): two 36px round buttons in the banner strip above the year line; grey and untappable when the game has no link or the phone is offline.
@@ -1895,9 +1910,12 @@ let lnK=null;function setLinks(k){lnK=k;const l=(k!=null&&typeof DMG_LINK!=='und
  [['gLy',l[0]&&'https://www.youtube.com/watch?v='+l[0]],['gLd',l[1]&&'https://www.game-boy-database.com/game-'+l[1]+'.html']].forEach(([id,u])=>{const a=$(id);if(u&&on)a.href=u;else a.removeAttribute('href');a.classList.toggle('off',!(u&&on))})}
 addEventListener('online',()=>setLinks(lnK));addEventListener('offline',()=>setLinks(lnK));
 // Variant rows show the cart's languages (v139, replaces the region name): at most 3 (EN DE FR first, then by how common), "+N" for the rest.
-const BASE_CODES=new Set(BASE.flatMap(g=>g[1]));
-function langTxt(c){c=String(c||'').trim().toUpperCase();if(typeof DMG_LANG==='undefined')return '';let l=DMG_LANG[c.slice(4)];
- if(!l){if(!BASE_CODES.has(c)||DMG_NOLANG.includes(c))return '';l='EN'}const p=l.split(' '),t=p.length>3?[...p.slice(0,3),'+'+(p.length-3)]:p;return t.map(x=>'<i>'+x+'</i>').join('')}
+const BASE_CODES=new Set(BASE.flatMap(g=>g[1])),BASE_K=new Map(BASE.map(g=>[keyOf(g),new Set(g[1])]));
+function langList(c,ov){c=String(c||'').trim().toUpperCase();if(typeof DMG_LANG==='undefined')return '';let l=ov!=null?ov:(MODS.l&&MODS.l[c])||DMG_LANG[c.slice(4)];if(ov!=null)return ov;
+ if(!l){if(!BASE_CODES.has(c)||DMG_NOLANG.includes(c))return '';l='EN'}return l}
+const langCut=l=>{const p=l?l.split(' '):[];return p.length>3?[...p.slice(0,3),'+'+(p.length-3)]:p};
+const langTxt=(c,ov)=>langCut(langList(c,ov)).map(x=>'<i>'+x+'</i>').join('');
+const LANGS=['EN','DE','FR','ES','IT','NL','SV','PT'];
 const xName=k=>k[0]==='g'?'Genre':XF[k][0];let xSel='multi';
 const xCount=k=>GAMES.reduce((n,g,i)=>n+(g&&XF[k][1](i)?1:0),0);
 function drawXf(){$('cXf').innerHTML=Object.keys(XF).map(k=>`<button data-x="${k}"${filt===k?' class="on"':''}>${XF[k][0]} <span>${xCount(k)}</span></button>`).join('')}
@@ -1923,14 +1941,14 @@ $('cGrid').addEventListener('click',e=>{if(e.target.closest('#cNew'))return open
 // gSel = the variant shown on the page: its photo, and what + (scanner) and Forget photo act on.
 // Each variant (exact code) keeps its own photo; tap a variant row to show it.
 // Edit owned works on a draft: ticks and forgotten photos apply only on Save; leaving the page any other way drops them.
-let gNote='',gScanOwn=null,gPhD=null,scanEd=null,gSel=null,gURL=null,gForgot=null,gRows=null,gNew=false,gArm=false; // gArm: delete waiting for its confirming 2nd tap ('game', 'photo' or a row index)
+let gGen=null,gNote='',gScanOwn=null,gPhD=null,scanEd=null,gSel=null,gURL=null,gForgot=null,gRows=null,gNew=false,gArm=false; // gArm: delete waiting for its confirming 2nd tap ('game', 'photo' or a row index)
 // Edit game works on a draft (name, year, variant rows with codes and ticks, forgotten photos); only Save applies it.
 const pickSel=i=>{const mine=OWN_GAMES.get(i)||[];return photoCode(i)||GAMES[i][1].find(c=>PHOTOS.has(c))||mine[0]||GAMES[i][1][0]};
 function openGame(i){gIdx=i;endEdit();gSel=pickSel(i);go('gv')}
 function openNew(){gIdx=-1;gSel=null;endEdit();go('gv');gNew=true;startEdit(['','',''])}
-function startEdit(G){gEditing=true;gArm=false;gForgot=new Set();gPhD=new Map();gRows=(G[1]||[]).map(c=>({o:c,c,own:OWN_CODES.has(c)}));if(!gRows.length)gRows.push({o:null,c:'',own:true});
+function startEdit(G){gEditing=true;gArm=false;gForgot=new Set();gPhD=new Map();gGen=gNew?null:genreOf(G);const bs=!gNew&&G.k!=null?BASE_K.get(G.k):null;gRows=(G[1]||[]).map(c=>({o:c,c,own:OWN_CODES.has(c),lk:!!(bs&&bs.has(c)),l:(MODS.l&&MODS.l[c])||''}));if(!gRows.length)gRows.push({o:null,c:'',own:true});
  $('gTi').value=G[0];$('gYi').value=G[2]||'';gNote=gNew?'':NOTES[noteKey(G)]||'';['gTi','gYi'].forEach(id=>$(id).classList.remove('bad'));drawGame();if(gNew)setTimeout(()=>$('gTi').focus(),50)}
-function endEdit(){gEditing=false;gRows=null;gForgot=null;gPhD=null;gArm=false;if(gNew){gNew=false}}
+function endEdit(){hidePk();hideInfo();gEditing=false;gRows=null;gForgot=null;gPhD=null;gArm=false;if(gNew){gNew=false}}
 const rowCodes=()=>gRows.map(r=>r.c.trim().toUpperCase());
 const isOwn=c=>gEditing?gRows.some(r=>r.c.trim().toUpperCase()===c&&r.own):OWN_CODES.has(c),hasPh=c=>(PHOTOS.has(c)||!!(gEditing&&gPhD.has(c)))&&!(gEditing&&gForgot.has(c));
 // Game title: 22px by default; shrinks only when the name needs more than 2 lines
@@ -1946,8 +1964,8 @@ async function drawGame(){const i=gIdx,G=gNew?[$('gTi').value,rowCodes().filter(
  if(!gNew&&!G[1].includes(gSel))gSel=pickSel(i);
  const sel=gSel,own=sel&&isOwn(sel),has=sel&&hasPh(sel),codes=gEditing?rowCodes().filter(Boolean):G[1],mine=codes.filter(isOwn);
  {const t=gEditing?'':NOTES[noteKey(G)]||'';$('gN').hidden=gEditing;$('gN').classList.toggle('empty',!t);$('gNt').textContent=t||'Note';hidePop()}
- $('gT').textContent=G[0];$('gT').hidden=gEditing;setLinks(gNew?null:G.k);{const j=gNew||typeof DMG_GENRE==='undefined'?undefined:DMG_GENRE[G.k];$('gG').textContent=j==null?'':DMG_GENRES_FULL[j];$('gG').hidden=j==null}{const al=gNew?[]:(DMG_ALT[G.k]||[]);$('gA').textContent=al.join(' · ');$('gA').hidden=gEditing||!al.length}fitT();requestAnimationFrame(fitT);$('gTi').hidden=!gEditing;$('gYi').hidden=!gEditing;
- $('gY').textContent=gEditing?`${codes.length} variant${codes.length===1?'':'s'}`:`${G[2]} · ${G[1].length} variant${G[1].length>1?'s':''}`;
+ $('gT').textContent=G[0];$('gT').hidden=gEditing;setLinks(gNew?null:G.k);$('gL').hidden=gEditing||gNew;{const j=gEditing?gGen:genreOf(G),n=j==null||typeof DMG_GENRES_FULL==='undefined'?'':DMG_GENRES_FULL[j];$('gG').classList.toggle('pick',gEditing);$('gG').innerHTML=gEditing?`<span>${n||'Genre'}</span><i></i>`:esc(n);$('gG').hidden=!gEditing&&!n}{const al=gNew?[]:(DMG_ALT[G.k]||[]);$('gA').textContent=al.join(' · ');$('gA').hidden=gEditing||!al.length}fitT();requestAnimationFrame(fitT);const lockY=!gNew&&G.k!=null;$('gTi').hidden=!gEditing;$('gYi').hidden=!gEditing||lockY;document.querySelector('#gv .gtx').classList.toggle('both',gEditing&&!lockY);
+ $('gY').textContent=gEditing?`${lockY?G[2]+' · ':''}${codes.length} variant${codes.length===1?'':'s'}`:`${G[2]} · ${G[1].length} variant${G[1].length>1?'s':''}`;
 const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+(gNew||G.u!=null?'Added':'Edited');
  $('gO').textContent=`Owned · ${mine.length} of ${codes.length}`;$('gO').className=mine.length?'own':'none';
  $('enG').setAttribute('aria-checked',!gNew&&isRare(G)?'true':'false');$('enG').disabled=gNew;
@@ -1956,7 +1974,7 @@ const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+
  f.textContent=forgot?'Keep photo':gArm==='photo'?'Tap to confirm':'Forget photo';f.classList.toggle('arm',gArm==='photo');f.disabled=!(sel&&(PHOTOS.has(sel)||gPhD&&gPhD.has(sel)));
  if(gEditing){const ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.k:null,pos=ae&&ae.selectionStart,fn=ae&&ae.id==='gNi';
   $('gVars').innerHTML=`<div class="vr nt"><span>Note</span><label><textarea id="gNi" maxlength="100" rows="3" autocomplete="off" spellcheck="false" enterkeyhint="done">${esc(gNote)}</textarea><b id="gNc">${gNote.length}/100</b></label></div>`+gRows.map((r,k)=>{const c=r.c.trim().toUpperCase(),sx=c.split('-').pop();
-   return `<div class="vr ed${r.own?' on':''}${c&&c===sel?' sel':''}"><button class="tk" data-t="${k}" aria-label="Owned">${FLAG(r.own)}</button><input data-k="${k}" value="${esc(r.c)}" placeholder="DMG-XX-YYY" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><span class="rg">${c?langTxt(c):''}</span><button class="rm${gArm===k?' arm':''}" data-r="${k}" aria-label="Remove variant">${gArm===k?'Delete':'×'}</button></div>`}).join('')
+   return `<div class="vr ed${r.own?' on':''}${c&&c===sel?' sel':''}${r.lk?' lk':''}"><button class="tk" data-t="${k}" aria-label="Owned">${FLAG(r.own)}</button><input data-k="${k}" value="${esc(r.c)}" placeholder="DMG-XX-YYY" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"${r.lk?' readonly tabindex="-1"':''}>${r.lk?`<span class="rg">${langTxt(c)}</span><span class="rm lkx" aria-hidden="true"></span>`:`<span class="rg"><button class="lgb" data-l="${k}"><span>${langCut(langList(c,r.l||null)).join(' ')||'Lang'}</span><i></i></button></span><button class="rm${gArm===k?' arm':''}" data-r="${k}" aria-label="Remove variant">${gArm===k?'Delete':'×'}</button>`}</div>`}).join('')
    +'<button class="vr add" id="gAdd">+ Add variant</button>'+(!gNew&&G.k!=null&&G.k in MODS.e?`<button class="vr rst${gArm==='reset'?' arm':''}" id="gRst">${gArm==='reset'?'Tap again to reset to built-in':'Reset to built-in'}</button>`:'')+(gNew?'':`<button class="vr del${gArm==='game'?' arm':''}" id="gDelB">${gArm==='game'?'Tap again to delete this game':'Delete game'}</button>`);
   if(fn){const el=$('gNi');el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}
   if(fk!=null){const el=$('gVars').querySelector(`input[data-k="${fk}"]`);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}}
@@ -1976,9 +1994,11 @@ function commitGames(owned){saveMods();buildGames();indexGames();setOwned(owned)
  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}
  markEdit();built=false;dirty=true}
 // Save: checks the draft (name, 4-digit year, valid codes not used by another game), then applies it.
-async function saveGame(){const old=gNew?null:GAMES[gIdx],t=$('gTi').value.trim().replace(/\s+/g,' '),y=$('gYi').value.trim(),codes=rowCodes();
+async function saveGame(){const old=gNew?null:GAMES[gIdx],bo=old&&old.k!=null?BASE.find(x=>keyOf(x)===old.k):null,codes=rowCodes();hidePk();
+ let t=$('gTi').value.trim().replace(/\s+/g,' ');if(!t&&bo)t=bo[0]; // blank name on a built-in game = its built-in name
+ const y=bo?String(bo[2]):$('gYi').value.trim(); // built-in year is locked
  let ok=true;$('gTi').classList.toggle('bad',!t);if(!t)ok=false;const yb=!/^(19|20)\d\d$/.test(y);$('gYi').classList.toggle('bad',yb);if(yb)ok=false;
- $('gVars').querySelectorAll('input[data-k]').forEach(el=>{const k=+el.dataset.k,c=codes[k],other=BY_CODE.get(c),bad=!CODE_RE.test(c)||codes.indexOf(c)!==k||(other!==undefined&&(gNew||other!==gIdx));el.classList.toggle('bad',bad);if(bad)ok=false});
+ $('gVars').querySelectorAll('input[data-k]').forEach(el=>{const k=+el.dataset.k;if(gRows[k].lk)return;const c=codes[k],other=BY_CODE.get(c),bad=!CODE_RE.test(c)||codes.indexOf(c)!==k||(other!==undefined&&(gNew||other!==gIdx));el.classList.toggle('bad',bad);if(bad)ok=false});
  if(!codes.length)ok=false;if(!ok)return;
  const own=new Set(OWN_CODES),added=[];
  for(const r of gRows){const c=r.c.trim().toUpperCase();if(r.o&&r.o!==c){own.delete(r.o);await moveCode(r.o,c)}}
@@ -1988,15 +2008,40 @@ async function saveGame(){const old=gNew?null:GAMES[gIdx],t=$('gTi').value.trim(
  const newPh=[];for(const r of gRows){const c=r.c.trim().toUpperCase(),b=r.o&&gPhD.get(r.o);if(b&&!gForgot.has(r.o)&&!gForgot.has(c)){await keepPhoto(c,b,false);newPh.push(c)}} // photos adjusted in the scanner
  const g=[t,codes,+y];let u=null;if(old&&old.k){const b=BASE.find(x=>keyOf(x)===old.k); // unchanged from the built-in list (e.g. only owned ticks changed): not an edit
   if(b&&JSON.stringify(b)===JSON.stringify(g))delete MODS.e[old.k];else MODS.e[old.k]=g}else if(old){const x=MODS.n.find(x=>x.u===old.u);if(x)x.g=g;u=old.u}else{u=Date.now();MODS.n.push({u,g})}
+ {const gk=old&&old.k?old.k:'u'+u,bg=old&&old.k!=null&&typeof DMG_GENRE!=='undefined'?DMG_GENRE[old.k]:undefined; // genre: kept only when it differs from the built-in one
+  if(gGen!=null&&gGen!==bg)MODS.g[gk]=gGen;else delete MODS.g[gk];
+  if(old)for(const c of old[1])if(!codes.includes(c))delete MODS.l[c]; // languages of my added variants
+  for(const r of gRows){const c=r.c.trim().toUpperCase();if(r.lk)continue;if(r.o&&r.o!==c)delete MODS.l[r.o];if(r.l)MODS.l[c]=r.l;else delete MODS.l[c]}saveMods()}
  {const nk=old&&old.k?'k'+old.k:'u'+u,nt=gNote.trim().slice(0,100);if(nt)NOTES[nk]=nt;else delete NOTES[nk];saveNotes()}
  commitGames([...own]);addRecent([...added,...newPh.filter(c=>own.has(c)&&!added.includes(c))]);const idx=GAMES.findIndex(x=>old&&old.k?x.k===old.k:x.u===u);
  const sel=gSel&&codes.includes(gSel)?gSel:null;gNew=false;endEdit();gIdx=idx;gSel=sel||pickSel(idx);drawGame()}
 // Reset: back to the built-in version; codes only my version had lose their ownership and photo.
 async function resetGame(){const G=GAMES[gIdx];if(!G||G.k==null)return;const k=G.k,b=BASE.find(x=>keyOf(x)===k),own=new Set(OWN_CODES);
- for(const c of G[1])if(!b||!b[1].includes(c)){own.delete(c);await dropCode(c)}delete MODS.e[k];commitGames([...own]);endEdit();
+ for(const c of G[1])if(!b||!b[1].includes(c)){own.delete(c);await dropCode(c);delete MODS.l[c]}delete MODS.e[k];delete MODS.g[k];commitGames([...own]);endEdit();
  gIdx=GAMES.findIndex(x=>x.k===k);if(gIdx<0)return back();gSel=pickSel(gIdx);drawGame()}
 async function deleteGame(){const G=GAMES[gIdx];if(!G)return;const own=new Set(OWN_CODES);
- for(const c of G[1]){own.delete(c);await dropCode(c)}delete NOTES[noteKey(G)];saveNotes();RARE.delete(noteKey(G));saveRare();if(G.k)MODS.e[G.k]=null;else MODS.n=MODS.n.filter(x=>x.u!==G.u);commitGames([...own]);endEdit();gIdx=-1;back()}
+ for(const c of G[1]){own.delete(c);await dropCode(c);if(!BASE_CODES.has(c))delete MODS.l[c]}delete MODS.g[gKey(G)];delete NOTES[noteKey(G)];saveNotes();RARE.delete(noteKey(G));saveRare();if(G.k)MODS.e[G.k]=null;else MODS.n=MODS.n.filter(x=>x.u!==G.u);commitGames([...own]);endEdit();gIdx=-1;back()}
+// Edit game pickers (v140): genre (one of 14) and the languages of an added variant (several of 8); same panel style as the catalog filter.
+let lgRow=-1;function hidePk(){const a=$('gGp'),b=$('lgP');if(a)a.hidden=true;if(b)b.hidden=true;lgRow=-1}
+function placePk(p,anchor){p.hidden=false;const g=pageRect(p.offsetParent),r=pageRect(anchor),v=pageRect($('gVars'));p.style.left=(v.left-g.left)+'px';p.style.width=v.width+'px';
+ let top=r.bottom-g.top+6;const ph=p.offsetHeight,lim=pageRect(document.documentElement).height-g.top-8;if(top+ph>lim)top=r.top-g.top-6-ph;p.style.top=top+'px'}
+function openGenre(){const p=$('gGp');if(!p.hidden)return hidePk();hidePk();p.innerHTML=DMG_GENRES_FULL.map((n,j)=>`<button data-gg="${j}"${gGen===j?' class="on"':''}>${esc(n)}</button>`).join('');placePk(p,$('gG'))}
+function drawLang(){const r=gRows[lgRow];if(!r)return;const s=new Set((r.l||'').split(' ').filter(Boolean));$('lgP').innerHTML=LANGS.map(x=>`<button data-lc="${x}"${s.has(x)?' class="on"':''}>${x}</button>`).join('')}
+function openLang(k,btn){const p=$('lgP');if(!p.hidden&&lgRow===k)return hidePk();hidePk();lgRow=k;drawLang();placePk(p,btn)}
+$('gG').addEventListener('click',()=>{if(gEditing)openGenre()});
+$('gGp').addEventListener('click',e=>{const b=e.target.closest('[data-gg]');if(!b)return;gGen=+b.dataset.gg;hidePk();drawGame()});
+$('lgP').addEventListener('click',e=>{const b=e.target.closest('[data-lc]'),r=gRows&&gRows[lgRow];if(!b||!r)return;const s=new Set((r.l||'').split(' ').filter(Boolean)),x=b.dataset.lc;s.has(x)?s.delete(x):s.add(x);
+ r.l=LANGS.filter(y=>s.has(y)).join(' ');drawLang();const lb=$('gVars').querySelector(`[data-l="${lgRow}"] span`);if(lb)lb.textContent=langCut(langList(r.c,r.l||null)).join(' ')||'Lang'});
+document.addEventListener('pointerdown',e=>{if(($('gGp').hidden&&$('lgP').hidden)||e.target.closest('#gGp,#lgP,#gG,[data-l]'))return;hidePk()},true);
+$('gVars').addEventListener('scroll',hidePk,{passive:true});
+// Info pop-up (v140): tap the cut-off alternative titles, or a variant row showing "+N" languages, to read them all; same style and timing as the note pop-up.
+const LANG_NAME={EN:'English',DE:'German',FR:'French',ES:'Spanish',IT:'Italian',NL:'Dutch',SV:'Swedish',PT:'Portuguese'};
+let infT=0,infK='',infX=0;function hideInfo(){clearTimeout(infT);const p=$('gIp');if(p&&!p.hidden){p.hidden=true;infX=Date.now()}}
+function showInfo(k,txt,anchor){const p=$('gIp');if(Date.now()-infX<450&&k===infK)return;hideInfo();infK=k;p.textContent=txt;p.hidden=false;
+ const g=pageRect(p.offsetParent),r=pageRect(anchor),v=pageRect($('gVars')),w=Math.min(v.width,280);p.style.width=w+'px';p.style.left=(Math.min(r.right,v.right)-g.left-w)+'px';
+ let top=r.bottom-g.top+6;const ph=p.offsetHeight,lim=pageRect(document.documentElement).height-g.top-8;if(top+ph>lim)top=r.top-g.top-6-ph;p.style.top=top+'px';infT=setTimeout(hideInfo,5000)}
+$('gA').addEventListener('click',()=>{const a=$('gA'),G=GAMES[gIdx];if(gEditing||!G||a.scrollHeight<=a.clientHeight+1)return;showInfo('a',(DMG_ALT[G.k]||[]).join('\n'),a)});
+document.addEventListener('pointerdown',e=>{if(!$('gIp').hidden&&!e.target.closest('#gIp'))hideInfo()},true);
 // Note pop-up: tap a cut-off note to read it all; hides after 5 s or on the next tap anywhere.
 let popT=0;function hidePop(){clearTimeout(popT);$('gNp').hidden=true}
 let popX=0; // time the pop-up was closed by a touch: that same touch must not reopen it
@@ -2007,7 +2052,8 @@ document.addEventListener('pointerdown',()=>{if(!$('gNp').hidden){hidePop();popX
 $('gEdit').addEventListener('click',()=>{if(gEditing)return saveGame();if(GAMES[gIdx])startEdit(GAMES[gIdx])});
 // Not editing: tap a variant to show it. Editing: tick = owned, × = remove the row, fields edit name / year / codes.
 $('gVars').addEventListener('click',e=>{
- if(!gEditing){const b=e.target.closest('[data-c]');if(!b)return;gSel=b.dataset.c;return drawGame()}
+ if(!gEditing){const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;gSel=c;drawGame().then(()=>{const r=$('gVars').querySelector(`[data-c="${c}"]`),l=langList(c).split(' ').filter(Boolean);if(r&&l.length>3)showInfo('l'+c,l.map(x=>LANG_NAME[x]||x).join(', '),r)});return}
+ const lb=e.target.closest('[data-l]');if(lb){openLang(+lb.dataset.l,lb);return}
  const t=e.target.closest('[data-t]'),rm=e.target.closest('[data-r]');
  if(t){const r=gRows[+t.dataset.t];r.own=!r.own;const c=r.c.trim().toUpperCase();if(c)gSel=c;gArm=false;return drawGame()}
  if(rm){const k=+rm.dataset.r;if(gArm!==k){gArm=k;return drawGame()}gRows.splice(k,1);if(!gRows.length)gRows.push({o:null,c:'',own:false});gArm=false;return drawGame()}
@@ -2016,8 +2062,8 @@ $('gVars').addEventListener('click',e=>{
  if(e.target.closest('#gRst')){if(gArm==='reset')return resetGame();gArm='reset';return drawGame()}});
 $('gVars').addEventListener('keydown',e=>{if(e.target.id==='gNi'&&e.key==='Enter'){e.preventDefault();e.target.blur()}}); // one-line note: Enter = done
 $('gVars').addEventListener('input',e=>{if(e.target.id==='gNi'){if(/\n/.test(e.target.value))e.target.value=e.target.value.replace(/\n/g,' ');gNote=e.target.value;$('gNc').textContent=gNote.length+'/100';return}const k=e.target.dataset.k;if(k==null)return;gRows[+k].c=e.target.value;e.target.classList.remove('bad');
- const c=e.target.value.trim().toUpperCase(),rg=e.target.parentNode.querySelector('.rg');if(rg)rg.innerHTML=langTxt(c);
- const n=rowCodes().filter(Boolean).length;$('gY').textContent=`${n} variant${n===1?'':'s'}`});
+ const c=e.target.value.trim().toUpperCase(),lb=e.target.parentNode.querySelector('.lgb span');if(lb)lb.textContent=langCut(langList(c,gRows[+k].l||null)).join(' ')||'Lang';
+ const n=rowCodes().filter(Boolean).length,G0=GAMES[gIdx],ly=!gNew&&G0&&G0.k!=null;$('gY').textContent=`${ly?G0[2]+' · ':''}${n} variant${n===1?'':'s'}`});
 ['gTi','gYi'].forEach(id=>{$(id).addEventListener('input',()=>$(id).classList.remove('bad'));$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$(id).blur()})});
 $('enG').addEventListener('click',()=>{const G=GAMES[gIdx],k=noteKey(G);if(gNew||!k)return;RARE.has(k)?RARE.delete(k):RARE.add(k);saveRare();markEdit();dirty=true;drawGame()});
 // Editing: tapping the photo opens the scanner with this variant's saved photo loaded (corners = whole picture) to adjust it; Add image replaces it.
