@@ -479,7 +479,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
       <p class="meta one" id="outMeta"><b>560×650</b> · –</p>
       <div class="pair">
         <button class="btn" id="flip" disabled>Rotate 90° ↻</button>
-        <div class="split"><button class="btn" id="save" data-s="" hidden disabled><span class="lb"><span data-s="">Save</span><span data-s="saved">Saved ✓</span><span data-s="failed">Failed</span></span></button><button class="btn" id="addImg" data-s="" disabled><span class="lb"><span data-s="">Add image</span><span data-s="added">Added ✓</span></span></button></div>
+        <div class="split"><button class="btn" id="save" data-s="" hidden disabled><span class="lb"><span data-s="">Save</span><span data-s="saved">Saved ✓</span><span data-s="failed">Failed</span></span></button><button class="btn" id="addImg" data-s="" disabled><span class="lb"><span data-s="">Add image</span><span data-s="added">Added ✓</span><span data-s="failed">Failed</span></span></button></div>
         <button class="btn" id="own" disabled>Add to collection</button>
       </div>
       <p class="meta one" id="saveMsg" hidden></p><div class="lum"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4L16 16M4 16l1.6-1.6M14.4 5.6L16 4"/></svg><input type="range" id="lum" min="-50" max="50" step="1" value="0" aria-label="Brightness" disabled></div>
@@ -1308,7 +1308,7 @@ try{localStorage.removeItem('dmgEnglish')}catch(e){} // English flags were dropp
 const view=$('view'),ctx=view.getContext('2d');
 const MAXSRC=2000,MAXDET=360,OW=560,OH=650; // DMG cart is about 56 x 65 mm
 const MARGIN=.15; // corners may be dragged this far (share of the photo size) past the photo edge
-let userRot=false,codeRot=false,noRead=false,reading=false,lastBlob=null,dl=null,lside=0,src=null,srcData=null,quad=null,rot=0,drag=-1,grab=[0,0],outURL=null;
+let userRot=false,codeRot=false,reading=false,lastBlob=null,dl=null,lside=0,src=null,srcData=null,quad=null,rot=0,drag=-1,grab=[0,0],outURL=null;
 // The selection window has a fixed size; the photo moves and zooms inside it (vs = view scale and offset in CSS px).
 const vs={s:1,tx:0,ty:0},pts=new Map();let pan=null,pinch=null,lastTap=0;
 
@@ -1319,14 +1319,15 @@ function inset(){const w=src.width,h=src.height,m=.1;return [[w*m,h*m],[w*(1-m),
 // use the whole picture as the cart instead of detecting a cart inside it, and take its code from the metadata.
 async function scannedInfo(f){try{const s=new TextDecoder('latin1').decode(await f.slice(0,262144).arrayBuffer()),m=s.match(/<dmg:Code>([^<]*)<\/dmg:Code>/);
  return m||s.includes('dmg-cart-scanner.local/ns/')?{code:m?m[1].trim().toUpperCase():''}:null}catch(e){return null}}
+let pickN=0; // a newer photo, or leaving the scanner, drops one that is still loading
 async function onPick(e){const inp=e.target,fs=[...inp.files],f=fs[0];inp.value='';if(!f){preset=null;return}
  if(/\.json$/i.test(f.name)||f.type==='application/json'){preset=null;importOwned(f);return}
  if(fs.length>1){preset=null;importPhotos(fs);return} // several saved photos at once: add them to the collection
- const pre=preset;preset=null;
+ const pre=scanEd||preset,tk=++pickN;preset=null; // adjusting a photo from Edit game: always that variant's code
  status('Loading photo…');
  const prior=await scannedInfo(f);
  const url=URL.createObjectURL(f),img=new Image();
- img.onload=()=>{let s=1;while(Math.max(img.naturalWidth,img.naturalHeight)*s>MAXSRC*1.05)s/=2; // exact halvings only (same pixels in every browser)
+ img.onload=()=>{if(tk!==pickN){URL.revokeObjectURL(url);return}let s=1;while(Math.max(img.naturalWidth,img.naturalHeight)*s>MAXSRC*1.05)s/=2; // exact halvings only (same pixels in every browser)
   src=document.createElement('canvas');src.width=Math.round(img.naturalWidth*s);src.height=Math.round(img.naturalHeight*s);
   const c=src.getContext('2d',{willReadFrequently:true});
   // shrink big photos in halving steps: one big jump in drawImage leaves jagged edges (Safari), which throws off the cart finder
@@ -1339,7 +1340,7 @@ async function onPick(e){const inp=e.target,fs=[...inp.files],f=fs[0];inp.value=
    if(prior&&CODE_RE.test(prior.code)){$('code').value=prior.code;manual=true;codeChanged()}}
   else{quad=null;layout();fitPhoto();runDetect()}
   // Photo picked from a game's page: that game's code is already known.
-  if(pre&&!(prior&&CODE_RE.test(prior.code))){$('code').value=pre;manual=true;codeChanged()}};
+  if(pre&&(scanEd||!(prior&&CODE_RE.test(prior.code)))){$('code').value=pre;manual=true;codeChanged()}};
  img.onerror=()=>{URL.revokeObjectURL(url);status('Could not read this image. Try another one.')};img.src=url;}
 $('file').addEventListener('change',onPick);
 
@@ -1355,7 +1356,7 @@ function detWorker(){if(detW!==null)return detW;try{
 onmessage=e=>{let r=null;try{r=DET.detectCartridge(e.data.img,{})}catch(x){}postMessage({id:e.data.id,r})}`;
  detW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})))}catch(e){detW=false}return detW}
 function detectHere(img){try{return (window._DET||(window._DET=makeDetector())).detectCartridge(img,{})}catch(e){return null}}
-function runDetect(){status('Looking for the cart…');setTimeout(()=>{
+function runDetect(){status('Looking for the cart…');setTimeout(()=>{if(!src)return; // scanner closed meanwhile
  // instant rough outline first (quick border-colour outline), as before
  const s=Math.min(1,MAXDET/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
  const t=document.createElement('canvas');t.width=w;t.height=h;const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(src,0,0,w,h);
@@ -1457,18 +1458,18 @@ for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventLi
 
 const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const octx=oc.getContext('2d');
 let wraw=null; // last straightened pixels, before brightness
-function render(){if(!quad)return;const Q=[0,1,2,3].map(i=>quad[(i+rot)%4]);wraw=octx.createImageData(OW,OH);
- warp(srcData,src.width,src.height,Q,OW,OH,wraw.data);out()}
+function render(read=true){if(!quad)return;const Q=[0,1,2,3].map(i=>quad[(i+rot)%4]);wraw=octx.createImageData(OW,OH);
+ warp(srcData,src.width,src.height,Q,OW,OH,wraw.data);out(read)}
 // Brightness: gamma curve from the slider (-50..50 → gamma 2..0.5); the code reader still uses the untouched photo.
-function out(){if(!wraw)return;const v=+$('lum').value,img=octx.createImageData(OW,OH),d=img.data,r=wraw.data;
+function out(read){if(!wraw)return;const sv=srcVer;const v=+$('lum').value,img=octx.createImageData(OW,OH),d=img.data,r=wraw.data;
  if(!v)d.set(r);else{const g=Math.pow(2,-v/50),L=new Uint8ClampedArray(256);for(let k=0;k<256;k++)L[k]=Math.round(255*Math.pow(k/255,g));
   for(let k=0;k<d.length;k+=4){d[k]=L[r[k]];d[k+1]=L[r[k+1]];d[k+2]=L[r[k+2]];d[k+3]=255}}
  octx.putImageData(img,0,0);
- oc.toBlob(b=>{if(!b)return;lastBlob=b;saveState('');imgBtn();if(outURL)URL.revokeObjectURL(outURL);outURL=URL.createObjectURL(b);$('outImg').src=outURL;if(noRead)noRead=false;else scheduleRead();
+ oc.toBlob(b=>{if(!b||sv!==srcVer)return;lastBlob=b;saveState('');imgBtn();if(outURL)URL.revokeObjectURL(outURL);outURL=URL.createObjectURL(b);$('outImg').src=outURL;if(read)scheduleRead();
   $('outMeta').innerHTML=`<b>${OW}×${OH}</b> · ${Math.round(b.size/1024)} KB`;$('save').disabled=false;},'image/jpeg',.85);}
 function setLum(v){const l=$('lum');l.value=v;l.style.setProperty('--p',(+l.value+50)+'%')}
-let lumT=0;$('lum').addEventListener('input',()=>{setLum($('lum').value);cancelAnimationFrame(lumT);lumT=requestAnimationFrame(()=>{noRead=true;out()})});
-let lumTap=0;$('lum').addEventListener('pointerup',()=>{const t=Date.now();if(t-lumTap<300&&+$('lum').value){setLum(0);noRead=true;out();lumTap=0}else lumTap=t});
+let lumT=0;$('lum').addEventListener('input',()=>{setLum($('lum').value);cancelAnimationFrame(lumT);lumT=requestAnimationFrame(()=>out(false))});
+let lumTap=0;$('lum').addEventListener('pointerup',()=>{const t=Date.now();if(t-lumTap<300&&+$('lum').value){setLum(0);out(false);lumTap=0}else lumTap=t});
 
 $('auto').addEventListener('click',()=>src&&runDetect());
 $('reset').addEventListener('click',()=>{if(!src)return;quad=inset();longUp();fitPhoto();render();status('Corners reset. Drag them onto the cart.')});
@@ -1479,11 +1480,14 @@ const shareSave={save:async({filename,data})=>{const f=new File([data],filename,
  const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 (async()=>{await 0;/* let the rest of the script finish first */try{const framed=window.top!==window;for(let i=0;framed&&i<50&&!window.claude;i++)await new Promise(r=>setTimeout(r,100));dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}if(!dl)dl=shareSave;$('save').hidden=false;codeChanged()})();
 // Offline: cache the app files on the phone (ignored where service workers aren't allowed).
+let updNew=false;function updReload(){if(updNew&&cur==='home'&&!bkBusy&&!writing&&!hDown&&hHeld<0){updNew=false;location.reload()}} // never in the middle of an edit, a scan or an import
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){
- // When an update takes over, reload once so the new version shows straight away.
- const had=!!navigator.serviceWorker.controller;let done=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
- navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}}catch(e){}
+ // When an update takes over, reload once on Home so the new version shows.
+ // The app opens from the phone's copy; a new version is fetched in the background (at start and when the app comes back to the front).
+ const had=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){updNew=true;updReload()}});
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{})}}catch(e){}
 // Writes the cart details into the JPEG:
 //  EXIF  ImageDescription (caption, shown and searchable in iPhone Photos) + Software
 //  XMP   dc:title / dc:description / dc:subject keywords / xmp:CreatorTool + dmg:* app data (read back by the app later)
@@ -1523,7 +1527,9 @@ function okMods(m){return m&&typeof m==='object'&&m.e&&typeof m.e==='object'&&Ar
 function modsFrom(list){const m={e:{},n:[]},byKey=new Map(BASE.map(g=>[keyOf(g),g])),seen=new Set();let u=Date.now();
  for(const g of list){const k=keyOf(g),b=byKey.get(k);if(b&&!seen.has(k)){seen.add(k);if(JSON.stringify(b)!==JSON.stringify([g[0],g[1],g[2]]))m.e[k]=[g[0],g[1].slice(),g[2]]}else m.n.push({u:u++,g:[g[0],g[1].slice(),g[2]]})}
  for(const k of byKey.keys())if(!seen.has(k))m.e[k]=null;return m}
-const at=(l,g)=>{const t=g[0].toLowerCase();let k=l.findIndex(x=>x[0].toLowerCase()>t);if(k<0)k=l.length;l.splice(k,0,g)};
+// Text compared without case and accents (search, A → Z order). Order also ignores hyphens and apostrophes (F-1 Race next to F1 …).
+const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'");
+const sortAZ=l=>l.map(g=>[fold(g[0]).replace(/[-']/g,''),g]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(x=>x[1]);
 // v140: a built-in game's codes and year are locked: my version keeps its name and any codes I added, never the built-in codes' removal/renaming or another year.
 function lockE(b,v){return [v[0],[...b[1],...v[1].filter(c=>!b[1].includes(c))],b[2]]}
 function buildGames(){MODS.g=MODS.g&&typeof MODS.g==='object'?MODS.g:{};MODS.l=MODS.l&&typeof MODS.l==='object'?MODS.l:{};const mine=[],list=[];
@@ -1531,7 +1537,7 @@ function buildGames(){MODS.g=MODS.g&&typeof MODS.g==='object'?MODS.g:{};MODS.l=M
  for(const x of MODS.n){const g=[x.g[0],x.g[1].slice(),x.g[2]];g.u=x.u;mine.push(g)}
  const used=new Set(mine.flatMap(g=>g[1])); // a code I use wins over the built-in game that also has it
  const out=list.map(g=>{const c=g[1].filter(x=>!used.has(x));if(c.length===g[1].length)return g;const h=[g[0],c,g[2]];h.k=g.k;return h}).filter(g=>g[1].length);
- for(const g of mine)at(out,g);GAMES.splice(0,GAMES.length,...out)}
+ GAMES.splice(0,GAMES.length,...sortAZ([...out,...mine]))}
 function saveMods(){try{localStorage.setItem('dmgMods',JSON.stringify(MODS))}catch(e){}}
 try{const m=JSON.parse(localStorage.getItem('dmgMods')||'null');if(okMods(m))MODS=m;else{const l=JSON.parse(localStorage.getItem('dmgGames')||'null');if(okGames(l)){MODS=modsFrom(l);saveMods()}}localStorage.removeItem('dmgGames')}catch(e){}
 // Merged games (DMG_MERGED): codes I added to the old game move to the game it is now part of; its note and Rare flag follow (mergeMarks).
@@ -1544,10 +1550,12 @@ function mergeMarks(){let n=false,r=false;for(const o in DMG_MERGED){const a='k'
  if(n)saveNotes();if(r)saveRare()}
 try{mergeMods()}catch(e){}
 // Edits identical to the built-in game (saved with only owned ticks changed) are not edits: drop them.
-try{let ch=false;for(const k in MODS.e){const b=BASE.find(x=>keyOf(x)===k);if(!b){delete MODS.e[k];ch=true;continue}const v=MODS.e[k];if(!v)continue;const n=lockE(b,v);if(JSON.stringify(n)!==JSON.stringify(v)){MODS.e[k]=n;ch=true}if(JSON.stringify(b)===JSON.stringify(n)){delete MODS.e[k];ch=true}}if(ch)saveMods()}catch(e){}
+function cleanMods(){let ch=false;for(const k in MODS.e){const b=BASE.find(x=>keyOf(x)===k);if(!b){delete MODS.e[k];ch=true;continue}const v=MODS.e[k];if(!v)continue;const n=lockE(b,v);if(JSON.stringify(n)!==JSON.stringify(v)){MODS.e[k]=n;ch=true}if(JSON.stringify(b)===JSON.stringify(n)){delete MODS.e[k];ch=true}}if(ch)saveMods()}
+try{cleanMods()}catch(e){}
 buildGames();
+let IDX=null; // search index, see searchIdx
 const BY_CODE=new Map(),BY_ID=new Map(),ALL_CODES=[];let TOTAL=0;
-function indexGames(){BY_CODE.clear();BY_ID.clear();ALL_CODES.length=0;TOTAL=GAMES.length;
+function indexGames(){IDX=null;BY_CODE.clear();BY_ID.clear();ALL_CODES.length=0;TOTAL=GAMES.length;
  GAMES.forEach((g,i)=>{for(const c of g[1]){BY_CODE.set(c,i);ALL_CODES.push(c);const id=c.split('-')[1];BY_ID.set(id,i);if(id.length===4)BY_ID.set(id.slice(0,3),i)}});
  OCR.setCodes(ALL_CODES)}
 indexGames();
@@ -1557,10 +1565,14 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let OWN_CODES=new Set(),OWN_GAMES=new Map();
 function setOwned(codes){OWN_CODES=new Set(codes.map(c=>String(c).trim().toUpperCase()).filter(Boolean));OWN_GAMES=new Map();
  for(const c of OWN_CODES){const i=gameIndex(c);if(i===undefined)continue;if(!OWN_GAMES.has(i))OWN_GAMES.set(i,[]);OWN_GAMES.get(i).push(c)}}
+let jsonAsk=null;
+function loadOwned(codes){setOwned(codes);try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}markEdit();dirty=true;
+ note('Collection loaded',`${OWN_GAMES.size} games · ${OWN_CODES.size} carts`)}
 async function importOwned(f){try{const d=JSON.parse(await f.text()),codes=Array.isArray(d)?d:d.owned||d.codes;
- if(!Array.isArray(codes))throw 0;setOwned(codes);try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}markEdit();
- dirty=true;
- note('Collection loaded',`${OWN_GAMES.size} games · ${OWN_CODES.size} carts`)}catch(e){note('Not a collection file','Pick the .json collection file')}}
+ if(!Array.isArray(codes))throw 0;if(!OWN_CODES.size)return loadOwned(codes);
+ ocrJob++;reading=pending=false;clearTimeout(rcT); // a read still running must not replace the question
+ jsonAsk=codes;note("Replace this phone's collection?",`${codes.length} cart${codes.length===1?"":"s"} in the file`);
+ const sg=$('sugg');sg.innerHTML='<button class="btn" data-js="1">Replace</button><button class="btn" data-js="0">Cancel</button>';sg.hidden=false}catch(e){note('Not a collection file','Pick the .json collection file')}}
 const FLAG=(on,dim)=>`<span class="flag${on?' on':''}${dim?' dim':''}" aria-hidden="true"></span>`;
 // Matches for a partial or unknown code: codes from the list that fit every sure character (? = any), ordered by how well
 // the reader's character scores fit them; then the reader's other close candidates (a sure character may be misread, e.g. O/0, 8/B).
@@ -1572,7 +1584,7 @@ function suggest(v){if(BY_CODE.has(v)||!/^DMG-[A-Z0-9?]{2,4}-[A-Z?]{3}$/.test(v)
 function showGame(v){const box=$('game'),sg=$('sugg');sg.hidden=true;sg.innerHTML='';
  const m=suggest(v);if(m.length){sg.innerHTML=m.map(c=>`<button class="btn" data-c="${c}">${c}</button>`).join('');sg.hidden=false}
  const i=gameIndex(v),exact=BY_CODE.has(v);
- if(i===undefined){box.innerHTML=CODE_RE.test(v)?'<b>'+FLAG(0,1)+'Not in your list</b><div class="sm">No game uses this code. Check it against the label.</div>':v?'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Format: DMG-XX-YYY or DMG-XXX-YYY</div>':'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Shown once the label code is read</div>';return}
+ if(i===undefined){box.innerHTML=CODE_RE.test(v)?'<b>'+FLAG(0,1)+'Not in your list</b><div class="sm">No game uses this code. Check it against the label.</div>':v?'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Format: DMG-XX-YYY or DMG-XXXX-YYY</div>':'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Shown once the label code is read</div>';return}
  const g=GAMES[i],sfx=v.split('-').pop(),ls=langList(v).split(' ').filter(Boolean),mine=OWN_GAMES.get(i);
  // Owned game: check mark before the title, and whether this exact regional variant is in the collection.
  const hint=!mine?'':OWN_CODES.has(v)?'owned':'owned as '+mine.map(c=>c.split('-').pop()).join(', ');
@@ -1582,6 +1594,7 @@ function showGame(v){const box=$('game'),sg=$('sugg');sg.hidden=true;sg.innerHTM
  const sm=box.lastChild;for(let n=ls.length-1;n>0&&sm.scrollWidth>sm.clientWidth;n--)sm.innerHTML=line(n)}
 // Short note in the game card (reading progress, problems).
 const note=(t,d='')=>{$('game').innerHTML=`<b class="ph">${FLAG(0,1)}${esc(t)}</b><div class="sm">${esc(d)||'&nbsp;'}</div>`};
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-js]');if(!b||!jsonAsk)return;const l=jsonAsk;jsonAsk=null;codeChanged();if(b.dataset.js==='1')loadOwned(l)});
 $('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;$('code').value=b.dataset.c;manual=true;codeChanged()});
 // Everything written into the saved photo: caption for Photos search, title, keywords, and app data to rebuild the collection later.
 function photoMeta(code){const i=gameIndex(code),g=i===undefined?null:GAMES[i],sfx=code.split('-').pop(),reg=REGIONS[sfx]||sfx,id=code.split('-')[1]||'';
@@ -1593,7 +1606,7 @@ function photoMeta(code){const i=gameIndex(code),g=i===undefined?null:GAMES[i],s
 function gameIndex(v){let i=BY_CODE.get(v);if(i===undefined&&CODE_RE.test(v)){const id=v.split('-')[1];i=BY_ID.get(id);if(i===undefined&&id.length===4)i=BY_ID.get(id.slice(0,3))}return i}
 const CODE_RE=/^DMG-[A-Z0-9]{2,4}-[A-Z]{3}$/,SUGG_MAX=3;
 const fileName=()=>{const v=$('code').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'_');return (v||'cart')+'.jpg'};
-function codeChanged(){saveState('');ownAsk=null;const raw=$('code').value.trim().toUpperCase(),v=raw==='DMG-'?'':raw;showGame(v);ownBtn(v);$('code').classList.toggle('bad',!!v&&!CODE_RE.test(v));
+function codeChanged(){saveState('');ownAsk=jsonAsk=null;const raw=$('code').value.trim().toUpperCase(),v=raw==='DMG-'?'':raw;showGame(v);ownBtn(v);$('code').classList.toggle('bad',!!v&&!CODE_RE.test(v));
  $('saveMsg').textContent=dl?fileName():'Saving unavailable here'}
 // Typing: the field starts with DMG- (always on the label); the second dash goes in by itself once the list says the ID part is complete
 // (every code starting with what was typed has its dash there), or after 4 ID characters (IDs are 2–4 long). Deleting never re-adds it.
@@ -1612,7 +1625,8 @@ $('code').addEventListener('blur',()=>{if($('code').value==='DMG-'){$('code').va
 // Add image: keeps the current photo in the app as this code's photo (replaces an older one). Does not change ownership; an owned cart moves to the front of Recently added.
 function imgBtn(){const b=$('addImg'),v=$('code').value.trim().toUpperCase();b.disabled=!(lastBlob&&BY_CODE.has(v)&&(!scanEd||v===scanEd));b.classList.remove('saved');b.dataset.s=''}
 $('addImg').addEventListener('click',async()=>{const b=$('addImg'),v=$('code').value.trim().toUpperCase();if(!lastBlob||!BY_CODE.has(v))return;
- b.disabled=true;if(scanEd){if(v===scanEd&&gPhD)gPhD.set(v,await tagJpeg(lastBlob,photoMeta(v)).catch(()=>lastBlob))}else{await keepPhoto(v,lastBlob,true);if(OWN_CODES.has(v))addRecent([v])}b.disabled=false;b.classList.add('saved');b.dataset.s='added'});
+ b.disabled=true;let ok=true;if(scanEd){if(v===scanEd&&gPhD)gPhD.set(v,await tagJpeg(lastBlob,photoMeta(v)).catch(()=>lastBlob))}else{ok=await keepPhoto(v,lastBlob,true);if(ok&&OWN_CODES.has(v))addRecent([v])}
+ if(cur!=='scan')return;b.disabled=false;b.classList.toggle('saved',ok);b.dataset.s=ok?'added':'failed';if(!ok)setTimeout(()=>{if(b.dataset.s==='failed')b.dataset.s=''},2500)});
 function ownBtn(v){imgBtn();const b=$('own'),ok=BY_CODE.has(v);b.disabled=!ok||!!scanEd; // re-editing a photo from Edit game: ownership is set there
 b.textContent=ok&&OWN_CODES.has(v)?'Remove from collection':'Add to collection';
 }
@@ -1629,19 +1643,21 @@ const isRare=G=>RARE.has(noteKey(G));
 // permission on every launch of a home-screen app). Catalog: scrolling moves the band across each rare cart according to where the
 // cart sits on the screen, like tilting a binder page under a light. Game page: sliding a finger over the photo moves it. While nothing
 // moves, the timed sweep plays.
-const LIVE={e:0,raf:0,y:0,ph:0};
-function liveFrame(){LIVE.raf=0;const h=document.documentElement;h.style.setProperty('--to',LIVE.e.toFixed(3));h.classList.toggle('live',LIVE.e>.01)}
-function liveKick(mv){LIVE.e=Math.min(1,LIVE.e*.85+mv);if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}
+const LIVE={e:0,raf:0,y:0,ph:0,t:0,els:[]}; // els: the rare carts being driven. Values go on them only: on <html> they restyled the whole catalog every frame
+function liveFrame(){LIVE.raf=0;const v=LIVE.e.toFixed(3);for(const el of LIVE.els)el.style.setProperty('--to',v);document.documentElement.classList.toggle('live',LIVE.e>.01)}
+function liveFade(){if(LIVE.e>.005){LIVE.e*=.9;if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}else{clearInterval(LIVE.t);LIVE.t=0}} // fades out when movement stops
+function liveKick(mv,els){LIVE.els=els;if(!LIVE.t)LIVE.t=setInterval(liveFade,60);LIVE.e=Math.min(1,LIVE.e*.85+mv);if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}
 $('cGrid').addEventListener('scroll',()=>{const g=$('cGrid'),dy=g.scrollTop-LIVE.y;LIVE.y=g.scrollTop;if(!dy)return;
- const H=innerHeight||1;document.documentElement.style.setProperty('--ts',(g.scrollTop*.4%80).toFixed(1)+'px');
  LIVE.ph+=dy/260; // scrolling down moves the band one way, up the other; it crosses a cart every ~260px of scrolling
- g.querySelectorAll('.tile:not([hidden]) .rare').forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom<0||r.top>H)return;
-  const f=((LIVE.ph+r.top/H*.35)%1+1)%1;el.style.setProperty('--tp',(68-f*36).toFixed(2)+'%')}); // same diagonal always; f wraps while the band is off the photo, so no visible jump; rows a little out of step
- liveKick(Math.min(.5,Math.abs(dy)*.02))},{passive:true});
+ if(!RARE.size)return;const H=innerHeight||1,vis=[]; // measure first, then write
+ g.querySelectorAll('.tile:not([hidden]) .rare').forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom>=0&&r.top<=H)vis.push([el,r.top])});if(!vis.length)return;
+ const ts=(g.scrollTop*.4%80).toFixed(1)+'px';
+ for(const [el,top] of vis){const f=((LIVE.ph+top/H*.35)%1+1)%1;el.style.setProperty('--tp',(68-f*36).toFixed(2)+'%');el.style.setProperty('--ts',ts)} // same diagonal always; f wraps while the band is off the photo, so no visible jump; rows a little out of step
+ liveKick(Math.min(.5,Math.abs(dy)*.02),vis.map(x=>x[0]))},{passive:true});
 let livePt=null;
 $('gPh').addEventListener('pointermove',e=>{const ph=$('gPh');if(!ph.classList.contains('rare'))return;const r=pageRect(ph),[x,y]=pagePt(e.clientX,e.clientY);
  const f=Math.max(0,Math.min(1,((x-r.left)/r.width+(y-r.top)/r.height)/2));ph.style.setProperty('--tp',(68-f*36).toFixed(2)+'%');
- document.documentElement.style.setProperty('--ts',(x*.6%80).toFixed(1)+'px');const mv=livePt?Math.hypot(x-livePt[0],y-livePt[1]):0;livePt=[x,y];liveKick(Math.min(.5,mv*.03))});
+ ph.style.setProperty('--ts',(x*.6%80).toFixed(1)+'px');const mv=livePt?Math.hypot(x-livePt[0],y-livePt[1]):0;livePt=[x,y];liveKick(Math.min(.5,mv*.03),[ph])});
 $('gPh').addEventListener('pointerleave',()=>{livePt=null});
 // Game page: a vertical swipe anywhere on the page (even with nothing to scroll, as iOS rubber-bands) starts one full glint pass
 // across the photo: finger up (= scrolling down) → band travels right, finger down → left. One pass per swipe; the swipe only picks the direction.
@@ -1651,8 +1667,8 @@ let liveTy=null,liveSw=null; // liveSw = the running pass {els,tp}
 function liveSweep(dir,els=[$('gPh')],D=900){const b=dir>0?32:68,run=liveSw&&liveSw.els[0]===els[0]&&liveSw.tp>32&&liveSw.tp<68;
  const a=run?liveSw.tp:(dir>0?68:32),dur=D*Math.abs(b-a)/36,t0=performance.now(),me={els,tp:a};liveSw=me;
  (function st(t){if(liveSw!==me)return;const k=dur?Math.min(1,(t-t0)/dur):1,q=run?1-(1-k)*(1-k):(k<.5?2*k*k:1-2*(1-k)*(1-k)),tp=a+(b-a)*q; // full pass: ease in-out; carried on: ease out
-  me.tp=tp;els.forEach(el=>el.style.setProperty('--tp',tp.toFixed(2)+'%'));document.documentElement.style.setProperty('--ts',((68-tp)*2.2).toFixed(1)+'px');
-  liveKick(1);if(k<1)requestAnimationFrame(st);else liveSw=null})(t0)}
+  me.tp=tp;els.forEach(el=>{el.style.setProperty('--tp',tp.toFixed(2)+'%');el.style.setProperty('--ts',((68-tp)*2.2).toFixed(1)+'px')});
+  liveKick(1,els);if(k<1)requestAnimationFrame(st);else liveSw=null})(t0)}
 $('gv').addEventListener('touchstart',e=>{liveTy=e.touches.length===1&&!$('gPh').contains(e.target)?pagePt(e.touches[0].clientX,e.touches[0].clientY)[1]:null},{passive:true});
 $('gv').addEventListener('touchmove',e=>{if(liveTy==null||!$('gPh').classList.contains('rare'))return;
  const dy=liveTy-pagePt(e.touches[0].clientX,e.touches[0].clientY)[1];if(Math.abs(dy)<8)return;
@@ -1666,19 +1682,18 @@ $('cGrid').addEventListener('touchmove',e=>{if(liveCy==null)return;
  const dy=liveCy-pagePt(e.touches[0].clientX,e.touches[0].clientY)[1];if(Math.abs(dy)<8)return;liveCy=null;
  const els=[...$('cGrid').querySelectorAll('.tile:not([hidden]) .rare')];if(els.length)liveSweep(dy>0?1:-1,els,2200)},{passive:true}); // 2.2 s per crossing, like every automatic pass (catalog idle sweep, Game page)
 $('cGrid').addEventListener('touchend',()=>{liveCy=null},{passive:true});
-setInterval(()=>{if(LIVE.e>.005){LIVE.e*=.9;if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveFrame)}},60); // fades out when movement stops
 function applyOwn(v,add,drop=[]){const s=new Set(OWN_CODES);drop.forEach(c=>s.delete(c));add?s.add(v):s.delete(v);setOwned([...s]);
  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}markEdit();
- if(add){addRecent([v]);if(lastBlob)keepPhoto(v,lastBlob,true)} // the cart's photo goes into the collection with it
+ if(add){addRecent([v]);if(lastBlob)keepPhoto(v,lastBlob,true).then(ok=>{if(!ok&&cur==='scan')note('Cart added, photo not saved','Phone storage may be full')})} // the cart's photo goes into the collection with it
  const sg=$('sugg');sg.hidden=true;sg.innerHTML='';showGame(v);ownBtn(v)}
 // Adding a region of a game you already own in another region asks first: replace the other copy, keep both, or cancel.
-let ownAsk=null;
-$('own').addEventListener('click',()=>{const v=$('code').value.trim().toUpperCase();if(!BY_CODE.has(v))return;
+let ownAsk=null,ownT=0; // ownT: a double tap must not undo what the first tap did
+$('own').addEventListener('click',()=>{if(Date.now()-ownT<800)return;ownT=Date.now();const v=$('code').value.trim().toUpperCase();if(!BY_CODE.has(v))return;
  if(OWN_CODES.has(v))return applyOwn(v,false);
  const others=(OWN_GAMES.get(gameIndex(v))||[]).filter(c=>c!==v);if(!others.length)return applyOwn(v,true);
  ownAsk={v,others};note(`Replace ${others.map(c=>c.split('-').pop()).join(', ')} with ${v.split('-').pop()}?`,'You already own this game in another region');
  const sg=$('sugg');sg.innerHTML='<button class="btn" data-act="replace">Replace</button><button class="btn" data-act="both">Keep both</button><button class="btn" data-act="cancel">Cancel</button>';sg.hidden=false});
-$('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!ownAsk)return;const {v,others}=ownAsk,a=b.dataset.act;ownAsk=null;
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!ownAsk)return;const {v,others}=ownAsk,a=b.dataset.act;ownAsk=null;ownT=Date.now();
  if($('code').value.trim().toUpperCase()!==v||a==='cancel'){const sg=$('sugg');sg.hidden=true;sg.innerHTML='';codeChanged();return}
  applyOwn(v,true,a==='replace'?others:[])});
 // Load the collection saved on this phone (after the game lookups above exist).
@@ -1719,11 +1734,13 @@ function showZoom(z){const el=$('zm'),c=$('zmC');if(!z){el.classList.add('e');re
  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(t,0,0,W,H);el.classList.remove('e')}
 function ocrWorker(){if(ocrW)return ocrW;try{
  const js=`const DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});${homog.toString()}${warp.toString()}let S=null;
-onmessage=e=>{const d=e.data;if(d.type==='src'){S={p:new Uint8ClampedArray(d.buf),w:d.w,h:d.h};return}
+onmessage=e=>{const d=e.data;if(d.type==='codes'){OCR.setCodes(d.codes);return}
+ if(d.type==='src'){S={p:new Uint8ClampedArray(d.buf),w:d.w,h:d.h};return}
  let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,d.Q,W,H,px,true);const g=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,d.ar)}catch(x){}
  postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient,cands:r.cands||null,zoom:r.zoom||null}})};`+codeZoom.toString();
  ocrW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})));sentVer=-1}catch(e){ocrW=null}return ocrW}
+function syncCodes(){if(ocrW)ocrW.postMessage({type:'codes',codes:ALL_CODES.slice()})} // games or codes changed while the reader is already running
 function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=false;reading=true;note('Reading the code…');
  const jr=rot,Q=[0,1,2,3].map(i=>quad[(i+jr)%4]),job=++ocrJob,wk=ocrWorker();
  if(wk){wk.onmessage=e=>{if(e.data.id===job)done(e.data.r)};wk.onerror=()=>{ocrW=null;done(null,true)};
@@ -1731,7 +1748,8 @@ function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=
   wk.postMessage({type:'read',id:job,Q,ar:zmAR()})}
  else setTimeout(()=>{let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(srcData,src.width,src.height,Q,W,H,px,true);const g=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,zmAR())}catch(e){}done(r)},30);
- function done(r,err){reading=false;
+ function done(r,err){if(job!==ocrJob)return; // scanner closed or a new photo meanwhile: not this photo's code
+  reading=false;
   if(manual)codeChanged();
   else if(err)note('Could not read the code','Type it in by hand');
   // A failed or unknown re-read (corners moved, Auto-detect) never replaces a known code already read from this photo.
@@ -1740,7 +1758,7 @@ function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=
   else{lastCands=r.cands;lastCandsFor=r.code;$('code').value=r.code;showZoom(r.zoom);codeChanged();if(r.code.includes('?'))note('Partly read',$('sugg').hidden?'Fill in the ? by hand':'Pick a match below or fill in the ? by hand');
    // Upright cart (ridge on top): the code runs down the left side, read top to bottom (label art upright). Once a real code is read,
    // turn the picture that way and keep it (Rotate 90° overrides). orient = quarter turns clockwise that put the code flat at the bottom.
-   if(r.known&&!userRot){codeRot=true;const nr=(jr+7-(r.orient||0))%4;if(nr!==rot){rot=nr;noRead=true;render()}}}
+   if(r.known&&!userRot){codeRot=true;const nr=(jr+7-(r.orient||0))%4;if(nr!==rot){rot=nr;render(false)}}}
   if(pending)scheduleRead()}}
 $('flip').addEventListener('click',()=>{userRot=true;rot=(rot+3)%4;render()});
 
@@ -1753,26 +1771,33 @@ const PHOTOS=new Set(),THUMB=new Map();
 const PHI_Y='<i class="phi y" aria-label="Photo stored"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" fill-rule="evenodd" d="M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 2.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg></i>',
  PHI_N='<i class="phi" aria-label="No photo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></i>';
 const PLACE=$('outImg').src; // grey cart drawing used when there is no photo yet
-const DB=new Promise(res=>{try{const r=indexedDB.open('dmgdb',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');
- r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
-async function idb(mode,fn){const db=await DB;if(!db)return null;return new Promise(res=>{let out=null;
+// iOS can drop the connection while the app sleeps: it is opened again and the step repeated once.
+let dbP=null;function openDB(){return dbP||(dbP=new Promise(res=>{const no=()=>{dbP=null;res(null)};try{const r=indexedDB.open('dmgdb',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');
+ r.onsuccess=()=>{r.result.onclose=()=>{dbP=null};res(r.result)};r.onerror=no}catch(e){no()}}))}
+// One transaction: {ok, out}. ok is true only when the phone really stored it; out = result of the request fn returns.
+async function idbTry(mode,fn){const db=await openDB();if(!db)return {ok:false};return new Promise(res=>{let out=null;
  try{const tx=db.transaction('photos',mode),q=fn(tx.objectStore('photos'));if(q)q.onsuccess=()=>{out=q.result};
-  tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>res(null)}catch(e){res(null)}})}
+  tx.oncomplete=()=>res({ok:true,out});tx.onerror=tx.onabort=()=>res({ok:false,err:tx.error&&tx.error.name})}catch(e){res({ok:false,err:e.name})}})}
+async function idbX(mode,fn){let r=await idbTry(mode,fn);if(!r.ok&&r.err!=='QuotaExceededError'){const p=dbP;dbP=null;if(p)p.then(d=>{try{d&&d.close()}catch(e){}});r=await idbTry(mode,fn)}return r}
+async function idb(mode,fn){const r=await idbX(mode,fn);return r.ok?r.out:null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 idb('readonly',s=>s.getAllKeys()).then(k=>{(k||[]).forEach(c=>PHOTOS.add(c));dirty=true;refresh()});
 const TW=168,TH=195; // grid thumbnails (4 per row): small to keep the app light
 async function thumbOf(blob){const u=URL.createObjectURL(blob);try{const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
  const c=document.createElement('canvas');c.width=TW;c.height=TH;c.getContext('2d').drawImage(im,0,0,TW,TH);
  return await new Promise(r=>c.toBlob(r,'image/jpeg',.8))}finally{URL.revokeObjectURL(u)}}
-async function keepPhoto(code,blob,tag){try{const full=tag&&quad?await tagJpeg(blob,photoMeta(code)).catch(()=>blob):blob,thumb=await thumbOf(full);
- await idb('readwrite',s=>s.put({full,thumb,tv:3,t:Date.now()},code));PHOTOS.add(code);markEdit();
- if(THUMB.has(code)){URL.revokeObjectURL(THUMB.get(code));THUMB.delete(code)}dirty=true}catch(e){}}
+const photoRec=async(full,t)=>({full,thumb:await thumbOf(full),tv:3,t:t||Date.now()});
+function dropThumb(c){if(THUMB.has(c)){URL.revokeObjectURL(THUMB.get(c));THUMB.delete(c)}}
+let writing=0; // photos being saved: no update reload meanwhile
+// true only when the photo is really stored
+async function keepPhoto(code,blob,tag){writing++;try{const full=tag&&quad?await tagJpeg(blob,photoMeta(code)).catch(()=>blob):blob,rec=await photoRec(full);
+ if(!(await idbX('readwrite',s=>s.put(rec,code))).ok)return false;PHOTOS.add(code);markEdit();dropThumb(code);dirty=true;return true}catch(e){return false}finally{writing--}}
 // Several photos saved by this app, picked at once: each one is filed under the code in its metadata and marked as owned.
-async function importPhotos(fs){let n=0,skip=0;const add=[];
+async function importPhotos(fs){let n=0,skip=0,bad=0;const add=[];
  for(let k=0;k<fs.length;k++){note('Importing photos…',`${k+1} of ${fs.length}`);const f=fs[k],info=await scannedInfo(f);
-  if(!info||!BY_CODE.has(info.code)){skip++;continue}await keepPhoto(info.code,f,false);add.push(info.code);n++}
+  if(!info||!BY_CODE.has(info.code)){skip++;continue}if(await keepPhoto(info.code,f,false))n++;else bad++;add.push(info.code)}
  setOwned([...OWN_CODES,...add]);try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}markEdit();addRecent(add);dirty=true;
- note(`Photos imported · ${n}`,skip?`${skip} skipped (no DMG code in the photo)`:`${OWN_GAMES.size} games · ${OWN_CODES.size} carts`)}
+ note(`Photos imported · ${n}`,bad?`${bad} not saved: free some space on the phone`:skip?`${skip} skipped (no DMG code in the photo)`:`${OWN_GAMES.size} games · ${OWN_CODES.size} carts`)}
 // Recently added carts (newest last), kept on this phone.
 function recentList(){try{return JSON.parse(localStorage.getItem('dmgRecent')||'[]')}catch(e){return []}}
 function addRecent(codes){if(!codes.length)return;const l=recentList().filter(r=>!codes.includes(r.c));const t=Date.now();codes.forEach((c,i)=>l.push({c,t:t+i}));
@@ -1807,11 +1832,11 @@ function loadThumbs(root){root.querySelectorAll('img[data-c]').forEach(im=>lazy.
 
 // ---- navigation: one screen at a time; the round button opens the scanner (+) and closes it (×) ----
 // Leaving the scanner empties it: next time it opens blank, like the first time.
-function clearScan(){showZoom(null);scanEd=null;src=null;srcData=null;quad=null;rot=0;lastBlob=null;manual=false;ocrJob++;srcVer++;reading=false;pending=false;clearTimeout(rcT);ownAsk=null;
+function clearScan(){pickN++;showZoom(null);scanEd=null;src=null;srcData=null;quad=null;rot=0;lastBlob=null;manual=false;ocrJob++;srcVer++;reading=false;pending=false;clearTimeout(rcT);ownAsk=null;
  view.style.display='none';$('empty').style.display='';for(const id of ['auto','reset','flip','save','lum'])$(id).disabled=true;setLum(0);wraw=null;
  if(outURL){URL.revokeObjectURL(outURL);outURL=null}$('outImg').src=PLACE;$('outMeta').innerHTML=`<b>${OW}×${OH}</b> · –`;
  $('code').value='';codeChanged();status('')}
-function go(id,push=true){$('cXf').hidden=true;hidePk();hideInfo();if(id===cur)return refresh();if(push){stack.push(cur);try{history.pushState(null,'')}catch(e){}}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
+function go(id,push=true){$('cXf').hidden=true;hidePk();hideInfo();if(id===cur)return refresh();if(push){stack.push(cur);pushHist(id)}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
  if(cur==='gv'&&gEditing&&id!=='scan')endEdit(); // left without Save: edits are dropped (a trip to the scanner from the photo keeps them)
  if(id==='gv'&&gEditing&&gScanOwn){for(const r of gRows){const c=r.c.trim().toUpperCase();if(OWN_CODES.has(c)!==gScanOwn.has(c))r.own=OWN_CODES.has(c)}} // ownership changed in the scanner
  gScanOwn=null;$('fab').hidden=id==='gv'&&gEditing;
@@ -1820,10 +1845,17 @@ function go(id,push=true){$('cXf').hidden=true;hidePk();hideInfo();if(id===cur)r
  for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);
  if(id==='cat'&&from==='home')$('cGrid').scrollTop=0;
  const f=$('fab'),sc=id==='scan';f.classList.toggle('close',sc);f.setAttribute('aria-label',sc?'Close scanner':'Scan a cart');
- if(sc)layout();refresh()}
+ if(sc)layout();refresh();if(id==='home')setTimeout(updReload,600)}
 // Back goes through the browser history, so Android's back button / gesture steps back inside the app instead of closing it.
 function back(){if(stack.length)history.back();else go('home',false)}
-addEventListener('popstate',()=>{if(cur==='bk'&&bDel){stack.pop();bDel=false;return drawDel()}go(stack.pop()||'home',false)});
+// Each entry remembers its depth and screen, so a forward swipe reopens the screen it came back from. Entries from before a reload count as Home.
+const SID=Math.random();function pushHist(id){try{history.pushState({s:SID,d:stack.length,id,g:id==='gv'&&GAMES[gIdx]?gKey(GAMES[gIdx]):null},'')}catch(e){}}
+addEventListener('popstate',e=>{const st=e.state&&e.state.s===SID?e.state:null,d=st?st.d:0;
+ if(d>stack.length){let i=-1;if(gEditing||(st.id==='gv'&&(i=GAMES.findIndex(g=>gKey(g)===st.g))<0)||(st.id===cur&&!delKeys().length))return history.back(); // nothing to reopen (deleted game, unsaved edit)
+  if(st.id===cur){stack.push(cur);bDel=true;return drawDel()}
+  if(i>=0){gIdx=i;gSel=pickSel(i)}stack.push(cur);return go(st.id,false)}
+ if(d===stack.length&&d)return;
+ if(cur==='bk'&&bDel){stack.pop();bDel=false;return drawDel()}let to='home';while(stack.length>d)to=stack.pop();go(to,false)});
 // + on a game page opens the scanner with the shown variant's code already filled in (kept when a photo is picked).
 $('fab').addEventListener('click',()=>{if(cur==='scan')return back();const c=cur==='gv'?gSel:null;go('scan');
  if(c){preset=c;$('code').value=c;manual=true;codeChanged()}});
@@ -1917,7 +1949,6 @@ const gKey=G=>G.k!=null?G.k:'u'+G.u;
 function genreOf(G){if(!G)return null;const k=gKey(G);if(MODS.g&&k in MODS.g)return MODS.g[k];return G.k!=null&&typeof DMG_GENRE!=='undefined'&&G.k in DMG_GENRE?DMG_GENRE[G.k]:null}
 typeof DMG_GENRES!=='undefined'&&DMG_GENRES.forEach((n,j)=>XF['g'+j]=[n,i=>genreOf(GAMES[i])===j]);
 // Search: case and accents ignored (Asterix finds Astérix); also matches alternative and older titles.
-const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'");
 // Video / database links (v139): two 36px round buttons in the banner strip above the year line; grey and untappable when the game has no link or the phone is offline.
 let lnK=null;function setLinks(k){lnK=k;const l=(k!=null&&typeof DMG_LINK!=='undefined'&&DMG_LINK[k])||['',''],on=navigator.onLine!==false;
  [['gLy',l[0]&&'https://www.youtube.com/watch?v='+l[0]],['gLd',l[1]&&'https://www.game-boy-database.com/gamefamily,'+l[1]+',.html']].forEach(([id,u])=>{const a=$(id);if(u&&on)a.href=u;else a.removeAttribute('href');a.classList.toggle('off',!(u&&on))})}
@@ -1933,9 +1964,14 @@ const xName=k=>k[0]==='g'?'Genre':XF[k][0];let xSel='multi';
 const xCount=k=>GAMES.reduce((n,g,i)=>n+(g&&XF[k][1](i)?1:0),0);
 function drawXf(){$('cXf').innerHTML=Object.keys(XF).map(k=>`<button data-x="${k}"${filt===k?' class="on"':''}>${XF[k][0]} <span>${xCount(k)}</span></button>`).join('')}
 function setFilter(f){filt=f;$('cXf').hidden=true;$('cSeg').querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===f||(b.dataset.f==='x'&&f in XF)));if(built)applyFilter()}
-function applyFilter(){const q=$('cQ').value.trim().toLowerCase();
- $('cGrid').querySelectorAll('.tile[data-g]').forEach(t=>{const i=+t.dataset.g,own=OWN_GAMES.has(i),G=GAMES[i];
-  let ok=filt==='all'||(filt in XF?XF[filt][1](i):(filt==='own')===own);if(ok&&q){const nq=fold(q);ok=fold(G[0]).includes(nq)||G[1].some(c=>c.toLowerCase().includes(q))||[...(DMG_ALT[G.k]||[]),...(DMG_AKA[G.k]||[])].some(t=>fold(t).includes(nq))}t.hidden=!ok});$('cNew').hidden=filt!=='all'} // + Add new cart only under All
+// Search text per game, made once per game list. A title also matches without spaces and punctuation (pacman = Pac-Man). A code matches from the start
+// of its ID, with or without DMG and dashes (tr, tr usa, dmg-tr-usa), or by a whole region (noe).
+const sq=t=>t.replace(/[^a-z0-9]/g,'');
+function searchIdx(){return IDX||(IDX=GAMES.map(G=>{const t=[G[0],...(DMG_ALT[G.k]||[]),...(DMG_AKA[G.k]||[])].map(fold);return {t,s:t.map(sq),c:G[1].map(c=>sq(c.toLowerCase()).slice(3))}}))}
+function matcher(v){const q=fold(v.trim());if(!q)return ()=>true;const s=sq(q),dmg=/^dmg/.test(s),c=dmg?s.slice(3):s,X=searchIdx();
+ return i=>{const x=X[i];return x.t.some(t=>t.includes(q))||(s.length>2&&x.s.some(t=>t.includes(s)))||(dmg||c.length>1)&&x.c.some(k=>k.startsWith(c)||(c.length===3&&k.endsWith(c)))}}
+function applyFilter(){const hit=matcher($('cQ').value);
+ $('cGrid').querySelectorAll('.tile[data-g]').forEach(t=>{const i=+t.dataset.g;t.hidden=!((filt==='all'||(filt in XF?XF[filt][1](i):(filt==='own')===OWN_GAMES.has(i)))&&hit(i))});$('cNew').hidden=filt!=='all'} // + Add new cart only under All
 $('cSeg').addEventListener('click',e=>{const x=e.target.closest('[data-x]');
  if(x){xSel=x.dataset.x;$('cXn').textContent=xName(xSel);$('cX').querySelector('span').textContent=xCount(xSel);setFilter(xSel);drawXf();$('cGrid').scrollTop=0;return}
  const b=e.target.closest('[data-f]');if(!b)return;
@@ -1988,7 +2024,7 @@ const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+
  if(gEditing){const ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.k:null,pos=ae&&ae.selectionStart,fn=ae&&ae.id==='gNi';
   $('gVars').innerHTML=`<div class="vr nt"><span>Note</span><label><textarea id="gNi" maxlength="100" rows="3" autocomplete="off" spellcheck="false" enterkeyhint="done">${esc(gNote)}</textarea><b id="gNc">${gNote.length}/100</b></label></div>`+gRows.map((r,k)=>{const c=r.c.trim().toUpperCase(),sx=c.split('-').pop();
    return `<div class="vr ed${r.own?' on':''}${c&&c===sel?' sel':''}${r.lk?' lk':''}"><button class="tk" data-t="${k}" aria-label="Owned">${FLAG(r.own)}</button><input data-k="${k}" value="${esc(r.c)}" placeholder="DMG-XX-YYY" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"${r.lk?' readonly tabindex="-1"':''}>${r.lk?`<span class="rg">${langTxt(c)}</span><span class="rm lkx" aria-hidden="true"></span>`:`<span class="rg"><button class="lgb" data-l="${k}"><span>${langCut(langList(c,r.l||null)).join(' ')||'Lang'}</span><i></i></button></span><button class="rm${gArm===k?' arm':''}" data-r="${k}" aria-label="Remove variant">${gArm===k?'Delete':'×'}</button>`}</div>`}).join('')
-   +'<button class="vr add" id="gAdd">+ Add variant</button>'+(!gNew&&G.k!=null&&G.k in MODS.e?`<button class="vr rst${gArm==='reset'?' arm':''}" id="gRst">${gArm==='reset'?'Tap again to reset to built-in':'Reset to built-in'}</button>`:'')+(gNew?'':`<button class="vr del${gArm==='game'?' arm':''}" id="gDelB">${gArm==='game'?'Tap again to delete this game':'Delete game'}</button>`);
+   +'<button class="vr add" id="gAdd">+ Add variant</button>'+(!gNew&&G.k!=null&&(G.k in MODS.e||G.k in MODS.g)?`<button class="vr rst${gArm==='reset'?' arm':''}" id="gRst">${gArm==='reset'?'Tap again to reset to built-in':'Reset to built-in'}</button>`:'')+(gNew?'':`<button class="vr del${gArm==='game'?' arm':''}" id="gDelB">${gArm==='game'?'Tap again to delete this game':'Delete game'}</button>`);
   if(fn){const el=$('gNi');el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}
   if(fk!=null){const el=$('gVars').querySelector(`input[data-k="${fk}"]`);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}}
  else $('gVars').innerHTML=G[1].map(c=>{const o=isOwn(c),s=c.split('-').pop();
@@ -1996,38 +2032,45 @@ const mineG=!gNew&&isMine(i);$('gC').hidden=!mineG&&!gNew;$('gC').innerHTML=PEN+
  const ph=$('gPh'),tap=gEditing&&!gNew&&!!sel&&BY_CODE.get(sel)===i;ph.classList.toggle('tap',tap);ph.classList.toggle('rare',!gNew&&isRare(G));$('fab').hidden=gEditing;
  ph.innerHTML=(own||has?`<span class="cart"><img alt="${esc(G[0])} · ${sel}" src="${PLACE}"></span>`:'<span class="ghost"></span>')+(tap?PENW:'');
  if(has){const d=gEditing&&gPhD.get(sel),r=d?{full:d}:await idb('readonly',s=>s.get(sel));if(r&&gIdx===i&&gSel===sel&&cur==='gv'){if(gURL)URL.revokeObjectURL(gURL);gURL=URL.createObjectURL(r.full);const im=ph.querySelector('img');if(im)im.src=gURL}}}
-// Moving a code (renamed variant) carries its ownership, recent entry and photo; dropping one removes them.
-async function moveCode(a,b){
- try{localStorage.setItem('dmgRecent',JSON.stringify(recentList().map(r=>r.c===a?{...r,c:b}:r)))}catch(e){}
- if(PHOTOS.has(a)){const r=await idb('readonly',st=>st.get(a));if(r){await idb('readwrite',st=>st.put(r,b));PHOTOS.add(b)}await idb('readwrite',st=>st.delete(a));PHOTOS.delete(a)}
- if(THUMB.has(a)){URL.revokeObjectURL(THUMB.get(a));THUMB.delete(a)}}
+// Dropping a code removes its recent entry and photo.
 async function dropCode(a){try{localStorage.setItem('dmgRecent',JSON.stringify(recentList().filter(r=>r.c!==a)))}catch(e){}
- if(PHOTOS.has(a)){await idb('readwrite',st=>st.delete(a));PHOTOS.delete(a)}if(THUMB.has(a)){URL.revokeObjectURL(THUMB.get(a));THUMB.delete(a)}}
-function commitGames(owned){saveMods();buildGames();indexGames();setOwned(owned);
+ if(PHOTOS.has(a)){await idb('readwrite',st=>st.delete(a));PHOTOS.delete(a)}dropThumb(a)}
+function commitGames(owned){saveMods();buildGames();indexGames();syncCodes();setOwned(owned);
  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]))}catch(e){}
  markEdit();built=false;dirty=true}
 // Save: checks the draft (name, 4-digit year, valid codes not used by another game), then applies it.
-async function saveGame(){const old=gNew?null:GAMES[gIdx],bo=old&&old.k!=null?BASE.find(x=>keyOf(x)===old.k):null,codes=rowCodes();hidePk();
+let gSaving=false;async function saveGame(){if(gSaving)return;gSaving=true;try{await saveGame1()}finally{gSaving=false}}
+async function saveGame1(){const old=gNew?null:GAMES[gIdx],bo=old&&old.k!=null?BASE.find(x=>keyOf(x)===old.k):null;let codes=rowCodes();hidePk();
+ const blank=k=>!codes[k]&&!gRows[k].o&&codes.some(Boolean); // an added row left empty is ignored
  let t=$('gTi').value.trim().replace(/\s+/g,' ');if(!t&&bo)t=bo[0]; // blank name on a built-in game = its built-in name
  const y=bo?String(bo[2]):$('gYi').value.trim(); // built-in year is locked
  let ok=true;$('gTi').classList.toggle('bad',!t);if(!t)ok=false;const yb=!/^(19|20)\d\d$/.test(y);$('gYi').classList.toggle('bad',yb);if(yb)ok=false;
- $('gVars').querySelectorAll('input[data-k]').forEach(el=>{const k=+el.dataset.k;if(gRows[k].lk)return;const c=codes[k],other=BY_CODE.get(c),bad=!CODE_RE.test(c)||codes.indexOf(c)!==k||(other!==undefined&&(gNew||other!==gIdx));el.classList.toggle('bad',bad);if(bad)ok=false});
- if(!codes.length)ok=false;if(!ok)return;
+ $('gVars').querySelectorAll('input[data-k]').forEach(el=>{const k=+el.dataset.k;if(gRows[k].lk||blank(k))return;const c=codes[k],other=BY_CODE.get(c),bad=!CODE_RE.test(c)||codes.indexOf(c)!==k||(other!==undefined&&(gNew||other!==gIdx));el.classList.toggle('bad',bad);if(bad)ok=false});
+ if(!codes.length)ok=false;if(!ok){const b=$('gVars').querySelector('input.bad');if(b)b.scrollIntoView({block:'nearest'});return}
+ const rows=gRows.filter((r,k)=>!blank(k)),forg=gForgot,phd=gPhD,note=gNote,gen=gGen,sel0=gSel,edit0=gRows;codes=rows.map(r=>r.c.trim().toUpperCase());
  const own=new Set(OWN_CODES),added=[];
- for(const r of gRows){const c=r.c.trim().toUpperCase();if(r.o&&r.o!==c){own.delete(r.o);await moveCode(r.o,c)}}
- if(old)for(const c of old[1])if(!gRows.some(r=>r.o===c)){own.delete(c);await dropCode(c)}
- for(const r of gRows){const c=r.c.trim().toUpperCase();if(r.own){if(!own.has(c))added.push(c);own.add(c)}else own.delete(c)}
- for(const c of gForgot){await idb('readwrite',st=>st.delete(c));PHOTOS.delete(c);if(THUMB.has(c)){URL.revokeObjectURL(THUMB.get(c));THUMB.delete(c)}}
- const newPh=[];for(const r of gRows){const c=r.c.trim().toUpperCase(),b=r.o&&gPhD.get(r.o);if(b&&!gForgot.has(r.o)&&!gForgot.has(c)){await keepPhoto(c,b,false);newPh.push(c)}} // photos adjusted in the scanner
+ // Photos first, all in one go: if the phone can't store them nothing is changed and the edit stays open.
+ const del=new Set(forg),put=new Map(),newPh=[],mv=rows.filter(r=>r.o&&r.o!==r.c.trim().toUpperCase()),gone=old?old[1].filter(c=>!rows.some(r=>r.o===c)):[];let okP=true;writing++;
+ try{for(const r of mv){const c=r.c.trim().toUpperCase();if(PHOTOS.has(r.o)){del.add(r.o);if(!forg.has(r.o)){const x=await idbX('readonly',st=>st.get(r.o));if(!x.ok)throw 0;if(x.out)put.set(c,x.out)}}}
+  for(const c of gone)if(PHOTOS.has(c))del.add(c);
+  for(const r of rows){const c=r.c.trim().toUpperCase(),b=r.o&&phd.get(r.o);if(b&&!forg.has(r.o)&&!forg.has(c)){put.set(c,await photoRec(b));newPh.push(c)}} // photos adjusted in the scanner
+  if(del.size||put.size)okP=(await idbX('readwrite',st=>{for(const c of del)st.delete(c);for(const [c,x] of put)st.put(x,c)})).ok}catch(e){okP=false}finally{writing--}
+ if(!okP){if(gRows===edit0){const b=$('gEdit');b.textContent='Failed';setTimeout(()=>{if(gRows===edit0)b.textContent='Save'},2500)}return}
+ for(const c of del){PHOTOS.delete(c);dropThumb(c)}for(const c of put.keys()){PHOTOS.add(c);dropThumb(c)}
+ const ren=new Map(mv.map(r=>[r.o,r.c.trim().toUpperCase()]));try{localStorage.setItem('dmgRecent',JSON.stringify(recentList().filter(r=>!gone.includes(r.c)).map(r=>ren.has(r.c)?{...r,c:ren.get(r.c)}:r)))}catch(e){}
+ for(const r of mv)own.delete(r.o);for(const c of gone)own.delete(c);
+ for(const r of rows){const c=r.c.trim().toUpperCase();if(r.own){if(!own.has(c)&&!(r.o&&OWN_CODES.has(r.o)))added.push(c);own.add(c)}else own.delete(c)}
  const g=[t,codes,+y];let u=null;if(old&&old.k){const b=BASE.find(x=>keyOf(x)===old.k); // unchanged from the built-in list (e.g. only owned ticks changed): not an edit
   if(b&&JSON.stringify(b)===JSON.stringify(g))delete MODS.e[old.k];else MODS.e[old.k]=g}else if(old){const x=MODS.n.find(x=>x.u===old.u);if(x)x.g=g;u=old.u}else{u=Date.now();MODS.n.push({u,g})}
  {const gk=old&&old.k?old.k:'u'+u,bg=old&&old.k!=null&&typeof DMG_GENRE!=='undefined'?DMG_GENRE[old.k]:undefined; // genre: kept only when it differs from the built-in one
-  if(gGen!=null&&gGen!==bg)MODS.g[gk]=gGen;else delete MODS.g[gk];
+  if(gen!=null&&gen!==bg)MODS.g[gk]=gen;else delete MODS.g[gk];
   if(old)for(const c of old[1])if(!codes.includes(c))delete MODS.l[c]; // languages of my added variants
-  for(const r of gRows){const c=r.c.trim().toUpperCase();if(r.lk)continue;if(r.o&&r.o!==c)delete MODS.l[r.o];if(r.l)MODS.l[c]=r.l;else delete MODS.l[c]}saveMods()}
- {const nk=old&&old.k?'k'+old.k:'u'+u,nt=gNote.trim().slice(0,100);if(nt)NOTES[nk]=nt;else delete NOTES[nk];saveNotes()}
- commitGames([...own]);addRecent([...added,...newPh.filter(c=>own.has(c)&&!added.includes(c))]);const idx=GAMES.findIndex(x=>old&&old.k?x.k===old.k:x.u===u);
- const sel=gSel&&codes.includes(gSel)?gSel:null;gNew=false;endEdit();gIdx=idx;gSel=sel||pickSel(idx);drawGame()}
+  for(const r of rows){const c=r.c.trim().toUpperCase();if(r.lk)continue;if(r.o&&r.o!==c)delete MODS.l[r.o];if(r.l)MODS.l[c]=r.l;else delete MODS.l[c]}saveMods()}
+ {const nk=old&&old.k?'k'+old.k:'u'+u,nt=note.trim().slice(0,100);if(nt)NOTES[nk]=nt;else delete NOTES[nk];saveNotes()}
+ const left=gRows!==edit0,lk=left&&GAMES[gIdx]?gKey(GAMES[gIdx]):null;commitGames([...own]);addRecent([...added,...newPh.filter(c=>own.has(c)&&!added.includes(c))]);if(left){if(lk!=null)gIdx=GAMES.findIndex(x=>gKey(x)===lk);return refresh()} // the page was left while saving
+ const idx=GAMES.findIndex(x=>old&&old.k?x.k===old.k:x.u===u);
+ const was=sel0&&ren.get(sel0)||sel0,sel=was&&codes.includes(was)?was:null;
+ gNew=false;endEdit();gIdx=idx;gSel=sel||pickSel(idx);drawGame()}
 // Reset: back to the built-in version; codes only my version had lose their ownership and photo.
 async function resetGame(){const G=GAMES[gIdx];if(!G||G.k==null)return;const k=G.k,b=BASE.find(x=>keyOf(x)===k),own=new Set(OWN_CODES);
  for(const c of G[1])if(!b||!b[1].includes(c)){own.delete(c);await dropCode(c);delete MODS.l[c]}delete MODS.e[k];delete MODS.g[k];commitGames([...own]);endEdit();
@@ -2113,7 +2156,7 @@ function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf),dec=new Text
  return out}
 async function entryBytes(x){if(x.m===0)return x.data; // re-zipped elsewhere: deflate
  if(x.m===8&&window.DecompressionStream)return new Uint8Array(await new Response(new Blob([x.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());throw 0}
-let bkZip=null,bkPend=null,bkJob=0,bkBusy=false;
+let bkZip=null,bkN=0,bkPend=null,bkJob=0,bkBusy=false;
 const MB=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(b<10485760?1:0)+' MB';
 function bkLog(){try{const l=JSON.parse(localStorage.getItem('dmgBkLog')||'[]');return Array.isArray(l)?l:[]}catch(e){return []}}
 function bkAdd(k,c,p){const l=bkLog();l.push({t:Date.now(),k,c,p});try{localStorage.setItem('dmgBkLog',JSON.stringify(l.slice(-50)))}catch(e){}}
@@ -2122,7 +2165,7 @@ let bDel=false;const delKeys=()=>BASE.filter(b=>MODS.e[keyOf(b)]===null);
 function drawDel(){const l=delKeys();if(bDel&&!l.length)return back();$('bDelN').textContent=l.length;$('bDelB').hidden=bDel||!l.length;
  $('bHt').textContent=bDel?'Deleted games':'History';$('bHc').hidden=bDel;$('bList').hidden=bDel;$('bDelL').hidden=!bDel;
  if(bDel)$('bDelL').innerHTML=l.map(b=>`<div class="dr"><div><b>${esc(b[0])}</b><small>${b[1].length} variant${b[1].length===1?'':'s'}${b[2]?' · '+esc(b[2]):''}</small></div><button data-k="${esc(keyOf(b))}">Restore</button></div>`).join('');else drawHist()}
-$('bDelB').addEventListener('click',()=>{stack.push('bk');try{history.pushState(null,'')}catch(e){}bDel=true;drawDel();$('bDelL').scrollTop=0});
+$('bDelB').addEventListener('click',()=>{stack.push('bk');pushHist('bk');bDel=true;drawDel();$('bDelL').scrollTop=0});
 $('bDelL').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||MODS.e[b.dataset.k]!==null)return;delete MODS.e[b.dataset.k];commitGames([...OWN_CODES]);drawBackup()}); // drawBackup also re-prepares the export file
 function drawHist(){const box=$('bList'),l=bkLog().reverse();if(!l.length){box.innerHTML='<p class="hnone">No exports or imports yet</p>';return}
  const n=Math.max(1,Math.floor(box.clientHeight/34)),d=t=>{const x=new Date(t),z=n=>String(n).padStart(2,'0');return x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+` · ${z(x.getHours())}:${z(x.getMinutes())}`};
@@ -2133,16 +2176,18 @@ function bkBtns(ask,off){$('bIn').textContent=ask?'Cancel':'Import';$('bEx').tex
 // Opening the screen prepares the file at once, so Export can hand it straight to the share sheet (Save to Files).
 async function drawBackup(msg){if(bkBusy)return;const job=++bkJob;bkPend=null;bkZip=null;bkBtns(false);$('bEx').disabled=true;
  bkShow(OWN_CODES.size,PHOTOS.size,0,'Preparing…');drawDel();
- const keys=(await idb('readonly',s=>s.getAllKeys()))||[],recs=(await idb('readonly',s=>s.getAll()))||[],files=[],ph={};
- for(let k=0;k<keys.length;k++){if(job!==bkJob)return;const r=recs[k];if(!r||!r.full)continue;files.push({name:`photos/${keys[k]}.jpg`,data:new Uint8Array(await r.full.arrayBuffer())});ph[keys[k]]=r.t||0}
+ let kq=null;const got=await idbX('readonly',s=>{kq=s.getAllKeys();return s.getAll()}),files=[],ph={};let lost=0;if(job!==bkJob)return;
+ if(!got.ok){$('bT').textContent="Can't read photos, reopen app";return} // never offer a backup without its photos
+ const keys=kq.result,recs=got.out;
+ for(let k=0;k<keys.length;k++){if(job!==bkJob)return;const r=recs[k];try{files.push({name:`photos/${keys[k]}.jpg`,data:new Uint8Array(await r.full.arrayBuffer())});ph[keys[k]]=r.t||0}catch(e){lost++}}
  if(job!==bkJob||cur!=='bk')return;
  files.unshift({name:'collection.json',data:new TextEncoder().encode(JSON.stringify({dmgdb:1,exported:new Date().toISOString(),mods:MODS,games:GAMES,owned:[...OWN_CODES],recent:recentList(),notes:NOTES,rare:[...RARE],photos:ph}))});
- bkZip=zipBlob(files);bkShow(OWN_CODES.size,files.length-1,bkZip.size,msg||bkStamp());$('bEx').disabled=false}
+ bkZip=zipBlob(files);bkN=files.length-1;bkShow(OWN_CODES.size,files.length-1,bkZip.size,lost?`${lost} photo${lost===1?'':'s'} can't be read`:msg||bkStamp());$('bEx').disabled=false}
 $('bEx').addEventListener('click',async()=>{if(bkPend)return bkRestore();if(!bkZip)return;
- const name=`dmgdb-backup-${new Date().toISOString().slice(0,10)}.zip`,file=new File([bkZip],name,{type:'application/zip'});
+ const d=new Date(),name=`dmgdb-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`,file=new File([bkZip],name,{type:'application/zip'});
  try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});
   else{const a=document.createElement('a'),u=URL.createObjectURL(file);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-  localStorage.setItem('dmgBackupT',Date.now());bkAdd('e',OWN_CODES.size,PHOTOS.size);$('bT').textContent=bkStamp();drawHist()}catch(e){}});
+  localStorage.setItem('dmgBackupT',Date.now());bkAdd('e',OWN_CODES.size,bkN);$('bT').textContent=bkStamp();drawHist()}catch(e){}});
 $('bIn').addEventListener('click',()=>{if(bkPend)return drawBackup();$('bFile').click()});
 // Picking a backup shows what is in it and asks before replacing anything.
 $('bFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||bkBusy)return;bkJob++;bkZip=null;
@@ -2151,17 +2196,21 @@ $('bFile').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
   const photos=names.filter(n=>/(^|\/)photos\/DMG-[A-Z0-9-]+\.jpg$/i.test(n));
   bkPend={z,col,photos};bkShow(col.owned.length,photos.length,f.size,"Replace this phone's collection?");bkBtns(true)}
  catch(err){bkPend=null;bkBtns(false);$('bEx').disabled=true;$('bT').textContent='Not a DMG db backup'}});
-async function bkRestore(){const {z,col,photos}=bkPend;bkPend=null;bkBusy=true;bkBtns(false,true);let n=0;
- try{await idb('readwrite',s=>s.clear());PHOTOS.clear();for(const u of THUMB.values())URL.revokeObjectURL(u);THUMB.clear();
-  for(let k=0;k<photos.length;k++){$('bT').textContent=`Importing ${k+1} / ${photos.length}`;const code=photos[k].split('/').pop().slice(0,-4).toUpperCase();
-   try{const full=new Blob([await entryBytes(z.get(photos[k]))],{type:'image/jpeg'}),thumb=await thumbOf(full);
-    await idb('readwrite',s=>s.put({full,thumb,tv:3,t:(col.photos||{})[code]||Date.now()},code));PHOTOS.add(code);n++}catch(e){}}
-  {const m=okMods(col.mods)?col.mods:okGames(col.games)?modsFrom(col.games):null;if(m){MODS=m;saveMods();mergeMods();buildGames();indexGames();built=false}} // backups carry my game-list changes
-  NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();RARE.clear();(Array.isArray(col.rare)?col.rare:[]).forEach(k=>RARE.add(k));saveRare();mergeMarks();
-  setOwned(col.owned);
-  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]));localStorage.setItem('dmgRecent',JSON.stringify(Array.isArray(col.recent)?col.recent.slice(-60):[]))}catch(e){}
- }catch(e){}
- bkAdd('i',OWN_CODES.size,n);dirty=true;bkBusy=false;if(cur==='bk'){drawHist();drawBackup(`Imported ✓ · ${n} photo${n===1?'':'s'}`)}}
+// Everything is read and prepared first; then the photos are swapped in one step, so a closed app or a full phone leaves the old collection as it was.
+async function bkRestore(){const {z,col,photos}=bkPend;bkPend=null;bkBusy=true;bkBtns(false,true);const recs=new Map();let done=false;
+ try{for(let k=0;k<photos.length;k++){$('bT').textContent=`Importing ${k+1} / ${photos.length}`;const code=photos[k].split('/').pop().slice(0,-4).toUpperCase();
+   try{recs.set(code,await photoRec(new Blob([await entryBytes(z.get(photos[k]))],{type:'image/jpeg'}),(col.photos||{})[code]))}catch(e){}}
+  done=!(photos.length&&!recs.size)&&(await idbX('readwrite',s=>{s.clear();for(const [c,r] of recs)s.put(r,c)})).ok}catch(e){}
+ if(!done){bkBusy=false;if(cur==='bk')drawBackup('Import failed, nothing changed');return}
+ const key=GAMES[gIdx]?gKey(GAMES[gIdx]):null,n=recs.size;
+ PHOTOS.clear();for(const c of recs.keys())PHOTOS.add(c);for(const u of THUMB.values())URL.revokeObjectURL(u);THUMB.clear();
+ try{const m=okMods(col.mods)?col.mods:okGames(col.games)?modsFrom(col.games):null;if(m){MODS=m;mergeMods();cleanMods();saveMods();buildGames();indexGames();syncCodes();built=false}}catch(e){} // backups carry my game-list changes
+ NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();RARE.clear();(Array.isArray(col.rare)?col.rare:[]).forEach(k=>RARE.add(k));saveRare();mergeMarks();
+ setOwned(col.owned);
+ try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]));localStorage.setItem('dmgRecent',JSON.stringify(Array.isArray(col.recent)?col.recent.slice(-60):[]))}catch(e){}
+ bkAdd('i',OWN_CODES.size,n);dirty=true;bkBusy=false;
+ if(cur==='bk')return drawBackup(`Imported ✓ · ${n}${n<photos.length?' of '+photos.length:''} photo${photos.length===1?'':'s'}`);
+ if(key!=null){gIdx=GAMES.findIndex(g=>gKey(g)===key);if(cur==='gv'&&!gNew){endEdit();if(gIdx<0)return back();gSel=pickSel(gIdx)}}if(cur!=='scan'&&!gNew)refresh()}
 refresh();tipCheck();
 }
 </script>
