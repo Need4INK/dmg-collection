@@ -1573,10 +1573,13 @@ function showGame(v){const box=$('game'),sg=$('sugg');sg.hidden=true;sg.innerHTM
  const m=suggest(v);if(m.length){sg.innerHTML=m.map(c=>`<button class="btn" data-c="${c}">${c}</button>`).join('');sg.hidden=false}
  const i=gameIndex(v),exact=BY_CODE.has(v);
  if(i===undefined){box.innerHTML=CODE_RE.test(v)?'<b>'+FLAG(0,1)+'Not in your list</b><div class="sm">No game uses this code. Check it against the label.</div>':v?'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Format: DMG-XX-YYY or DMG-XXX-YYY</div>':'<b class="ph">'+FLAG(0,1)+'No game yet</b><div class="sm">Shown once the label code is read</div>';return}
- const g=GAMES[i],sfx=v.split('-').pop(),reg=REGIONS[sfx],mine=OWN_GAMES.get(i);
+ const g=GAMES[i],sfx=v.split('-').pop(),ls=langList(v).split(' ').filter(Boolean),mine=OWN_GAMES.get(i);
  // Owned game: check mark before the title, and whether this exact regional variant is in the collection.
  const hint=!mine?'':OWN_CODES.has(v)?'this variant owned':'owned as '+mine.map(c=>c.split('-').pop()).join(', ');
- box.innerHTML=`<b>${FLAG(OWN_CODES.has(v))}${esc(g[0])}</b><div class="sm">${[g[2],reg||sfx,exact?'':'this region variant is not in your list'].filter(Boolean).map(esc).join(' · ')}${hint?' · <span class="own">'+esc(hint)+'</span>':''}</div>`}
+ // Line: year · the cart's languages (region name only when they aren't known) · owned. Languages that don't fit the line become "+N".
+ const line=n=>[g[2],ls.length?ls.slice(0,n).join(' ')+(n<ls.length?' +'+(ls.length-n):''):REGIONS[sfx]||sfx,exact?'':'this region variant is not in your list'].filter(Boolean).map(esc).join(' · ')+(hint?' · <span class="own">'+esc(hint)+'</span>':'');
+ box.innerHTML=`<b>${FLAG(OWN_CODES.has(v))}${esc(g[0])}</b><div class="sm">${line(ls.length)}</div>`;
+ const sm=box.lastChild;for(let n=ls.length-1;n>0&&sm.scrollWidth>sm.clientWidth;n--)sm.innerHTML=line(n)}
 // Short note in the game card (reading progress, problems).
 const note=(t,d='')=>{$('game').innerHTML=`<b class="ph">${FLAG(0,1)}${esc(t)}</b><div class="sm">${esc(d)||'&nbsp;'}</div>`};
 $('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;$('code').value=b.dataset.c;manual=true;codeChanged()});
