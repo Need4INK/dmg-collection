@@ -278,9 +278,9 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .vr.nt textarea{resize:none;outline:none;font:14px/17px Inter,system-ui,sans-serif!important;padding:5px 10px 16px!important;height:59px!important;flex:1;min-width:0;border:1px solid #3b3e44;border-radius:8px;background:#18191c;color:#e8e6ea;font:14px Inter,system-ui,sans-serif;padding:0 10px}
 .cart.fade{opacity:.35} /* catalog: not owned, but a variant has a photo */
 /* Backup banner: photo completion (v147). Games with at least one photo / all games, variants with a photo / all codes. Absolute at the banner's bottom: nothing moves. */
-#bPh{position:absolute;left:16px;right:16px;bottom:9px;display:flex;gap:16px;color:#1a181d;pointer-events:none}
+#bPh{position:absolute;left:16px;right:16px;bottom:9px;display:flex;gap:8px;color:#1a181d;pointer-events:none}
 .pm{flex:1;min-width:0}.pmt{display:flex;justify-content:space-between;align-items:baseline;font:700 11px/1 Jost,system-ui,sans-serif;white-space:nowrap}
-.pmt{align-items:center}.pmt b{letter-spacing:1px;display:flex;align-items:center;gap:4px}.pmt b svg{flex:none;margin-top:-1px}.pm+.pm{flex:1.35} /* v148: camera on each label; Variants side wider for its longer numbers */.pmt span{letter-spacing:.3px}.pmt i{font-style:normal;opacity:.6}
+.pmt{align-items:center}.pmt b{letter-spacing:.5px;display:flex;align-items:center;gap:4px}.pmt b svg{flex:none;margin-top:-1px} /* v149: equal bars; no thousands comma, so "2452/2452" fits on a 375 phone */.pmt span{letter-spacing:0}.pmt i{font-style:normal;opacity:.6}
 .pmb{height:4px;margin-top:4px;border-radius:2px;background:rgba(20,18,24,.2);overflow:hidden}.pmb s{display:block;height:100%;background:var(--lcd);border-radius:2px}
 /* Backup: Deleted games (built-in games removed with Delete game) → list with Restore. */
 .delb{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 14px;border-radius:19px;border:0;background:#2a2730;color:#e8e6ea;font:600 14px Inter,sans-serif;flex:none}
@@ -2182,7 +2182,7 @@ function bkBtns(ask,off){$('bIn').textContent=ask?'Cancel':'Import';$('bEx').tex
 // Opening the screen prepares the file at once, so Export can hand it straight to the share sheet (Save to Files).
 // Photo completion on the Backup banner: always this phone's list and photos.
 function drawPh(){let g=0,v=0,V=0;for(const G of GAMES){let h=0;for(const c of G[1]){V++;if(PHOTOS.has(c)){v++;h=1}}g+=h}
- const f=n=>n.toLocaleString('en-US'),m=(l,a,b)=>`<div class="pm"><div class="pmt"><b><svg viewBox="2 3.5 20 16.5" width="13" height="10.7" aria-hidden="true"><path fill="#1a181d" d="${CAMB}"/><circle cx="12" cy="13" r="3.6" fill="#9bbc0f"/></svg>${l}</b><span>${f(a)}<i> / ${f(b)}</i></span></div><div class="pmb"><s style="width:${b?a/b*100:0}%"></s></div></div>`;
+ const f=n=>String(n),m=(l,a,b)=>`<div class="pm"><div class="pmt"><b><svg viewBox="2 3.5 20 16.5" width="13" height="10.7" aria-hidden="true"><path fill="#1a181d" d="${CAMB}"/><circle cx="12" cy="13" r="3.6" fill="#9bbc0f"/></svg>${l}</b><span>${f(a)}<i>/${f(b)}</i></span></div><div class="pmb"><s style="width:${b?a/b*100:0}%"></s></div></div>`;
  $('bPh').innerHTML=m('GAMES',g,GAMES.length)+m('VARIANTS',v,V)}
 async function drawBackup(msg){drawPh();if(bkBusy)return;const job=++bkJob;bkPend=null;bkZip=null;bkBtns(false);$('bEx').disabled=true;
  bkShow(OWN_CODES.size,PHOTOS.size,0,'Preparing…');drawDel();
