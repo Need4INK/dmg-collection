@@ -277,6 +277,11 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .vr.nt{align-items:flex-start;padding:8px 0!important}.vr.nt>span{padding-top:8px}.vr.nt b{top:auto!important;bottom:4px;transform:none!important}
 .vr.nt textarea{resize:none;outline:none;font:14px/17px Inter,system-ui,sans-serif!important;padding:5px 10px 16px!important;height:59px!important;flex:1;min-width:0;border:1px solid #3b3e44;border-radius:8px;background:#18191c;color:#e8e6ea;font:14px Inter,system-ui,sans-serif;padding:0 10px}
 .cart.fade{opacity:.35} /* catalog: not owned, but a variant has a photo */
+/* Backup banner: photo completion (v147). Games with at least one photo / all games, variants with a photo / all codes. Absolute at the banner's bottom: nothing moves. */
+#bPh{position:absolute;left:16px;right:16px;bottom:9px;display:flex;gap:16px;color:#1a181d;pointer-events:none}
+.pm{flex:1;min-width:0}.pmt{display:flex;justify-content:space-between;align-items:baseline;font:700 11px/1 Jost,system-ui,sans-serif;white-space:nowrap}
+.pmt b{letter-spacing:1.5px}.pmt span{letter-spacing:.3px}.pmt i{font-style:normal;opacity:.6}
+.pmb{height:4px;margin-top:4px;border-radius:2px;background:rgba(20,18,24,.2);overflow:hidden}.pmb s{display:block;height:100%;background:var(--lcd);border-radius:2px}
 /* Backup: Deleted games (built-in games removed with Delete game) → list with Restore. */
 .delb{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 14px;border-radius:19px;border:0;background:#2a2730;color:#e8e6ea;font:600 14px Inter,sans-serif;flex:none}
 .delb[hidden],#bDelL[hidden],#bList[hidden],#bHc[hidden]{display:none}
@@ -436,6 +441,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     <div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">BACKUP</span></div>
     <i class="bband bst brs" aria-hidden="true"></i>
     <div class="bnr"><div class="rslot"><button class="back" data-back aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button></div><div class="btx"><div class="big" id="bN"></div><b class="lbl" id="bP"></b><span id="bT"></span></div></div>
+    <div id="bPh"></div>
   </div>
   <div class="card grow" id="bHist"><div class="ch"><span id="bHt">History</span><span class="hc" id="bHc"><i>Carts</i><i>Photos</i></span></div><button class="delb" id="bDelB" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V3.8h4v1.7M5.5 5.5l.8 11h7.4l.8-11"/></svg><span>Deleted games</span><b id="bDelN"></b><i>›</i></button><div id="bList"></div><div id="bDelL" hidden></div></div>
   <div class="two" id="bRow"><button id="bIn">Import</button><button id="bEx" class="on">Export</button></div>
@@ -2174,7 +2180,11 @@ function bkStamp(){return ''} // idle: blank (the History card shows past export
 function bkShow(carts,photos,size,sub){$('bN').innerHTML=`${carts}<small> cart${carts===1?'':'s'}</small>`;$('bP').textContent=`${photos} PHOTO${photos===1?'':'S'}`+(size?` · ${MB(size)}`:'');$('bT').textContent=sub}
 function bkBtns(ask,off){$('bIn').textContent=ask?'Cancel':'Import';$('bEx').textContent=ask?'Replace':'Export';$('bIn').disabled=!!off;$('bEx').disabled=!!off}
 // Opening the screen prepares the file at once, so Export can hand it straight to the share sheet (Save to Files).
-async function drawBackup(msg){if(bkBusy)return;const job=++bkJob;bkPend=null;bkZip=null;bkBtns(false);$('bEx').disabled=true;
+// Photo completion on the Backup banner: always this phone's list and photos.
+function drawPh(){let g=0,v=0,V=0;for(const G of GAMES){let h=0;for(const c of G[1]){V++;if(PHOTOS.has(c)){v++;h=1}}g+=h}
+ const f=n=>n.toLocaleString('en-US'),m=(l,a,b)=>`<div class="pm"><div class="pmt"><b>${l}</b><span>${f(a)}<i> / ${f(b)}</i></span></div><div class="pmb"><s style="width:${b?a/b*100:0}%"></s></div></div>`;
+ $('bPh').innerHTML=m('GAMES',g,GAMES.length)+m('VARIANTS',v,V)}
+async function drawBackup(msg){drawPh();if(bkBusy)return;const job=++bkJob;bkPend=null;bkZip=null;bkBtns(false);$('bEx').disabled=true;
  bkShow(OWN_CODES.size,PHOTOS.size,0,'Preparing…');drawDel();
  let kq=null;const got=await idbX('readonly',s=>{kq=s.getAllKeys();return s.getAll()}),files=[],ph={};let lost=0;if(job!==bkJob)return;
  if(!got.ok){$('bT').textContent="Can't read photos, reopen app";return} // never offer a backup without its photos
