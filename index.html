@@ -1907,16 +1907,36 @@ function gridAt(e){if(!GG)return -1;const r=pageRect($('hGrid')),p=pagePt(e.clie
  return i<TOTAL?i:(y>=GG.ch?TOTAL-1:-1)}
 // Glass magnifier above the finger (like the iOS one): a plain zoom of the grid, the picked square in the middle (ringed white), the title above it.
 const LW=124,LH=92,LN=6.5,LR=44; // glass bubble size (px), squares across, corner radius
-function drawLoupe(i){const cv=$('hLoupe'),src=$('hGrid'),d=window.devicePixelRatio||1;if(cv.width!==LW*d){cv.width=LW*d;cv.height=LH*d}
+function drawLoupe(i,pic,a){const cv=$('hLoupe'),src=$('hGrid'),d=window.devicePixelRatio||1;if(cv.width!==LW*d){cv.width=LW*d;cv.height=LH*d}
  const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;
  const st=GG.s+GG.g,z=LW/(LN*st),cx=(i%GG.cols)*st+GG.s/2,cy=Math.floor(i/GG.cols)*st+GG.s/2; // zoom factor; centre of the picked square
  c.setTransform(d*z,0,0,d*z,d*(LW/2-cx*z),d*(LH/2-cy*z));c.drawImage(src,0,0,GG.cw,GG.ch);
  c.lineWidth=2/z;c.strokeStyle='#fff';const h=GG.s/2+GG.g/2;c.strokeRect(cx-h,cy-h,2*h,2*h);
+ if(pic){c.setTransform(1,0,0,1,0,0);c.globalAlpha=a*.6;c.fillStyle='#1c1a20';c.fillRect(0,0,cv.width,cv.height);c.globalAlpha=a;c.drawImage(pic,0,0);c.globalAlpha=1} // cart photo over the dimmed squares, under the glass
  // glass: darker rim, soft sheen on top, thin light edge
  c.setTransform(d,0,0,d,0,0);let g=c.createRadialGradient(LW/2,LH/2,LH*.3,LW/2,LH/2,LW*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');c.fillStyle=g;c.fillRect(0,0,LW,LH);
  g=c.createLinearGradient(0,0,0,LH*.5);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,LW,LH*.5);
  c.beginPath();c.roundRect(.75,.75,LW-1.5,LH-1.5,LR);c.lineWidth=1.5;c.strokeStyle='rgba(255,255,255,.28)';c.stroke()}
-function gridHi(i){if(i===hHi)return;hHi=i;const tip=$('hTip'),lp=$('hLoupe');if(i<0){tip.hidden=lp.hidden=true;return}
+// Resting on a square shows the game's cart photo inside the glass (same photo as its catalog tile; faded when not owned). Moving to another square drops it at once.
+const LREST=300,LFADE=120,LCH=81,LBULGE=.18; // rest before it shows and fade-in (ms), cart height (px), bulge (centre enlarged by 1/(1-LBULGE), 0 = flat)
+let hPicT=0,cartPoly=null;
+function cartPath(x,w,h){if(!cartPoly){const e=document.createElement('span');e.className='cart';$('hWrap').appendChild(e);cartPoly=(getComputedStyle(e).clipPath.match(/[\d.]+(?=%|px)/g)||[]).map(v=>v/100);e.remove()}
+ x.beginPath();if(cartPoly.length<6)x.rect(0,0,w,h);else for(let k=0;k<cartPoly.length;k+=2)x.lineTo(cartPoly[k]*w,cartPoly[k+1]*h);x.closePath()}
+async function loupePic(i){const own=OWN_GAMES.has(i),code=own?photoCode(i):GAMES[i][1].find(c=>PHOTOS.has(c));if(!code)return null;
+ const rec=await idb('readonly',s=>s.get(code));if(!rec||hHi!==i)return null;const u=URL.createObjectURL(rec.full||rec.thumb);
+ try{const im=new Image();im.src=u;await im.decode();const d=window.devicePixelRatio||1,W=Math.round(LW*d),H=Math.round(LH*d),h=LCH*d,w=h*56/65,b=1.2*d,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.translate((W-w)/2,(H-h)/2);cartPath(x,w,h);x.fillStyle='#5d5a63';x.fill();
+  x.translate(b,b);cartPath(x,w-2*b,h-2*b);x.clip();if(!own){x.fillStyle='#1c1a20';x.fillRect(0,0,w,h);x.globalAlpha=.35}x.drawImage(im,0,0,w-2*b,h-2*b);
+  if(LBULGE)bulge(x,W,H,LBULGE);return cv}catch(e){return null}finally{URL.revokeObjectURL(u)}}
+// Glass bulge: the middle is enlarged, easing to true size at the rim (bilinear, alpha-weighted).
+function bulge(x,W,H,k){const a=x.getImageData(0,0,W,H),s=a.data,o=x.createImageData(W,H),t=o.data,cx=(W-1)/2,cy=(H-1)/2,rx=W/2,ry=H/2;
+ for(let y=0,n=0;y<H;y++)for(let X=0;X<W;X++,n+=4){const u=(X-cx)/rx,v=(y-cy)/ry,q=Math.min(1,u*u+v*v),m=1-k*(1-q),sx=cx+(X-cx)*m,sy=cy+(y-cy)*m,x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,x1=Math.min(W-1,x0+1),y1=Math.min(H-1,y0+1);
+  let R=0,G=0,B=0,A=0;for(const [px,py,w] of [[x0,y0,(1-fx)*(1-fy)],[x1,y0,fx*(1-fy)],[x0,y1,(1-fx)*fy],[x1,y1,fx*fy]]){const j=(py*W+px)*4,l=w*s[j+3];R+=l*s[j];G+=l*s[j+1];B+=l*s[j+2];A+=l}
+  if(A){t[n]=R/A;t[n+1]=G/A;t[n+2]=B/A;t[n+3]=A}}
+ x.putImageData(o,0,0)}
+function loupeRest(i){clearTimeout(hPicT);if(i<0)return;hPicT=setTimeout(async()=>{const pic=await loupePic(i);if(!pic||hHi!==i)return;const t0=performance.now();
+ const f=()=>{if(hHi!==i)return;const a=Math.min(1,(performance.now()-t0)/LFADE);drawLoupe(i,pic,a);if(a<1)requestAnimationFrame(f)};f()},LREST)}
+function gridHi(i){if(i===hHi)return;hHi=i;loupeRest(i);const tip=$('hTip'),lp=$('hLoupe');if(i<0){tip.hidden=lp.hidden=true;return}
  tip.textContent=GAMES[i][0];tip.hidden=lp.hidden=false;drawLoupe(i);
  const w=$('hWrap'),cv=$('hGrid'),wr=pageRect(w),cr=pageRect(cv),st=GG.s+GG.g;
  const sx=cr.left-wr.left+(i%GG.cols)*st+GG.s/2,sy=cr.top-wr.top+Math.floor(i/GG.cols)*st+GG.s/2,tw=tip.offsetWidth,th=tip.offsetHeight;
