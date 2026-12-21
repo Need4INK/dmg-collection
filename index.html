@@ -158,7 +158,7 @@ body{display:block}
 .gwrap{flex:1;min-height:0;position:relative}.gwrap canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .gtip{position:absolute;z-index:2;left:0;top:0;pointer-events:none;transform:translate(-50%,-100%);max-width:100%;background:#2a2730;color:#fff;font:600 13px/1.2 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.5)}.gtip[hidden]{display:none}
 .gloupe{position:absolute;z-index:2;left:0;top:0;width:124px;height:92px;border-radius:44px;pointer-events:none;transform:translate(-50%,-50%);background:#1c1a20;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.4)}
-.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.app input{-webkit-user-select:text;user-select:text}.gloupe[hidden]{display:none}.gloupe.held,.gtip.held{pointer-events:auto;cursor:pointer}
+.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.app input{-webkit-user-select:text;user-select:text}.gloupe[hidden]{display:none}
 .recent{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rc{display:flex;flex-direction:column;gap:4px;background:none;border:0;padding:0;color:#a9a4b0;font:9px/1.2 Inter,system-ui,sans-serif;text-align:left}
 .rc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:11px}
@@ -1486,7 +1486,7 @@ const shareSave={save:async({filename,data})=>{const f=new File([data],filename,
  const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 (async()=>{await 0;/* let the rest of the script finish first */try{const framed=window.top!==window;for(let i=0;framed&&i<50&&!window.claude;i++)await new Promise(r=>setTimeout(r,100));dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}if(!dl)dl=shareSave;$('save').hidden=false;codeChanged()})();
 // Offline: cache the app files on the phone (ignored where service workers aren't allowed).
-let updNew=false;function updReload(){if(updNew&&cur==='home'&&!bkBusy&&!writing&&!hDown&&hHeld<0){updNew=false;location.reload()}} // never in the middle of an edit, a scan or an import
+let updNew=false;function updReload(){if(updNew&&cur==='home'&&!bkBusy&&!writing&&!hDown){updNew=false;location.reload()}} // never in the middle of an edit, a scan or an import
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){
  // When an update takes over, reload once on Home so the new version shows.
  // The app opens from the phone's copy; a new version is fetched in the background (at start and when the app comes back to the front).
@@ -1890,9 +1890,8 @@ function drawHome(){const own=OWN_GAMES.size,p=TOTAL?Math.round(own/TOTAL*100):0
 $('hRecent').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)openGame(+b.dataset.g)});
 // Every game as one square, A → Z: green when owned. Squares are sized to fill the card.
 // Press and slide over the squares: a bubble magnifies the squares under the finger and names the game.
-// Letting go keeps the bubble for 3 s; tapping the bubble (or its title) then opens the game.
-let GG=null,hHi=-1,hDown=false,hHeld=-1,hHoldT=0;
-function holdEnd(){clearTimeout(hHoldT);hHeld=-1;$('hLoupe').classList.remove('held');$('hTip').classList.remove('held')}
+// Letting go hides it. While the finger is down it may leave the grid: the nearest square stays picked.
+let GG=null,hHi=-1,hDown=false;
 function drawGrid(){const w=$('hWrap'),cv=$('hGrid'),W=w.clientWidth,H=w.clientHeight;if(!W||!H)return;
  const cols=27,rows=Math.ceil(TOTAL/cols),g=2,s=Math.max(3,Math.floor(Math.min((W-(cols-1)*g)/cols,(H-(rows-1)*g)/rows)));
  const cw=cols*s+(cols-1)*g,ch=rows*s+(rows-1)*g,d=window.devicePixelRatio||1;
@@ -1900,11 +1899,10 @@ function drawGrid(){const w=$('hWrap'),cv=$('hGrid'),W=w.clientWidth,H=w.clientH
  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,cw,ch);
  for(let i=0;i<TOTAL;i++){const x=(i%cols)*(s+g),y=Math.floor(i/cols)*(s+g);c.fillStyle=OWN_GAMES.has(i)?'#9bbc0f':'#2e2b34';c.fillRect(x,y,s,s)}
 }
-// Up to 28px outside the grid still picks the nearest square, so edge and corner squares are easy to reach.
-function gridAt(e){if(!GG)return -1;const r=pageRect($('hGrid')),p=pagePt(e.clientX,e.clientY),x=p[0]-r.left,y=p[1]-r.top,M=28;
- if(x<-M||y<-M||x>=GG.cw+M||y>=GG.ch+M)return -1;const st=GG.s+GG.g,rows=Math.ceil(TOTAL/GG.cols);
- const col=Math.max(0,Math.min(GG.cols-1,Math.floor(x/st))),row=Math.max(0,Math.min(rows-1,Math.floor(y/st))),i=row*GG.cols+col;
- return i<TOTAL?i:(y>=GG.ch?TOTAL-1:-1)}
+// Nearest square to the finger, wherever it is; under the empty end of the last row, the square above.
+function gridAt(e){if(!GG||!TOTAL)return -1;const r=pageRect($('hGrid')),p=pagePt(e.clientX,e.clientY),st=GG.s+GG.g,rows=Math.ceil(TOTAL/GG.cols);
+ const col=Math.max(0,Math.min(GG.cols-1,Math.floor((p[0]-r.left)/st))),row=Math.max(0,Math.min(rows-1,Math.floor((p[1]-r.top)/st))),i=row*GG.cols+col;
+ return i<TOTAL?i:i>=GG.cols?i-GG.cols:TOTAL-1}
 // Glass magnifier above the finger (like the iOS one): a plain zoom of the grid, the picked square in the middle (ringed white), the title above it.
 const LW=124,LH=92,LN=6.5,LR=44; // glass bubble size (px), squares across, corner radius
 function drawLoupe(i,pic,a){const cv=$('hLoupe'),src=$('hGrid'),d=window.devicePixelRatio||1;if(cv.width!==LW*d){cv.width=LW*d;cv.height=LH*d}
@@ -1945,14 +1943,9 @@ function gridHi(i){if(i===hHi)return;hHi=i;loupeRest(i);const tip=$('hTip'),lp=$
  const lx=Math.max(LW/2+4,Math.min(wr.width-LW/2-4,sx));lp.style.left=lx+'px';lp.style.top=ly+'px';
  tip.style.left=Math.max(tw/2,Math.min(wr.width-tw/2,sx))+'px';tip.style.top=(ly-LH/2-8)+'px'}
 const hCv=$('hGrid');
-hCv.addEventListener('pointerdown',e=>{holdEnd();hDown=true;try{hCv.setPointerCapture(e.pointerId)}catch(_){}gridHi(gridAt(e))});
-hCv.addEventListener('pointermove',e=>{if(hDown)gridHi(gridAt(e))});
-hCv.addEventListener('pointerup',e=>{if(!hDown)return;hDown=false;const i=gridAt(e);if(i<0){gridHi(-1);return}
- gridHi(i);hHeld=i;$('hLoupe').classList.add('held');$('hTip').classList.add('held');hHoldT=setTimeout(()=>{holdEnd();gridHi(-1)},3000)});
-hCv.addEventListener('pointercancel',()=>{hDown=false;holdEnd();gridHi(-1)});
-for(const id of ['hLoupe','hTip'])$(id).addEventListener('click',()=>{const i=hHeld;if(i<0)return;holdEnd();gridHi(-1);openGame(i)});
-// A tap anywhere else drops the held bubble.
-document.addEventListener('pointerdown',e=>{if(hHeld>=0&&!e.target.closest('#hLoupe,#hTip,#hGrid')){holdEnd();gridHi(-1)}},true);
+hCv.addEventListener('pointerdown',e=>{if(hDown&&!e.isPrimary)return;hDown=e.pointerId+1;try{hCv.setPointerCapture(e.pointerId)}catch(_){}gridHi(gridAt(e))});
+hCv.addEventListener('pointermove',e=>{if(hDown===e.pointerId+1)gridHi(gridAt(e))});
+for(const t of ['pointerup','pointercancel','lostpointercapture'])hCv.addEventListener(t,e=>{if(hDown===e.pointerId+1){hDown=false;gridHi(-1)}});
 hCv.addEventListener('contextmenu',e=>e.preventDefault());
 hCv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no iOS long-press selection or magnifier over the grid
 new ResizeObserver(()=>{if(cur==='home')drawGrid()}).observe($('hWrap'));
