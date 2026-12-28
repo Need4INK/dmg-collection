@@ -480,7 +480,7 @@ const DMG_GAMES=[
 ["Star Wars the Empire Strikes Back", ["DMG-EB-ESP", "DMG-EB-FAH", "DMG-EB-FRG", "DMG-EB-NOE", "DMG-EB-UKV", "DMG-EB-USA"], 1993],
 ["Stargate", ["DMG-AGTE-USA", "DMG-AGTP-EUR"], 1994],
 ["Stop That Roach", ["DMG-HZ-USA"], 1994],
-["Street Fighter II", ["DMG-ASFE-USA", "DMG-ASFP-AUS", "DMG-ASFP-EUR", "DMG-ASFP-FRG", "DMG-ASFP-GPS", "DMG-ASFP-ITA", "DMG-ASFP-NOE"], 1995],
+["Street Fighter II", ["DMG-ASFE-USA", "DMG-ASFP-AUS", "DMG-ASFP-EUR", "DMG-ASFP-FRG", "DMG-ASFP-GPS", "DMG-ASFP-ITA", "DMG-ASFP-NOE", "DMG-ASFP-SCN"], 1995],
 ["Street racer", ["DMG-ASRE-USA", "DMG-ASRP-EUR"], 1996],
 ["Sumo Fighter", ["DMG-SF-USA"], 1993],
 ["Sunsoft Grand Prix", ["DMG-FB-HOL", "DMG-FB-ITA", "DMG-FB-NOE", "DMG-FB-UKV"], 1993],
