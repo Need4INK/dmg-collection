@@ -282,6 +282,8 @@ html.rot.cw body{transform:translateX(100vw) rotate(90deg);--st:env(safe-area-in
 .pm{flex:1;min-width:0}.pmt{display:flex;justify-content:space-between;align-items:baseline;font:700 11px/1 Jost,system-ui,sans-serif;white-space:nowrap}
 .pmt{align-items:center}.pmt b{letter-spacing:.5px;display:flex;align-items:center;gap:4px}.pmt b svg{flex:none;margin-top:-1px} /* v149: equal bars; no thousands comma, so "2452/2452" fits on a 375 phone */.pmt span{letter-spacing:0}.pmt i{font-style:normal;opacity:.6}
 .pmb{height:4px;margin-top:4px;border-radius:2px;background:rgba(20,18,24,.2);overflow:hidden}.pmb s{display:block;height:100%;background:var(--lcd);border-radius:2px}
+/* Import progress: label + orange bar on one line inside the 19px status line, right end = the stats bars' right end. Nothing moves. */
+.ipb{position:absolute;left:124px;right:16px;height:19px;display:flex;align-items:center;gap:8px;color:#1a181d;font:700 11px/1 Jost,system-ui,sans-serif;letter-spacing:.5px}.ipb .pmb{flex:1;margin:0}.ipb .pmb s{background:#f5a623;width:0}
 /* Backup: Deleted games (built-in games removed with Delete game) → list with Restore. */
 .delb{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 14px;border-radius:19px;border:0;background:#2a2730;color:#e8e6ea;font:600 14px Inter,sans-serif;flex:none}
 .delb[hidden],#bDelL[hidden],#bList[hidden],#bHc[hidden]{display:none}
@@ -2221,7 +2223,8 @@ $('bFile').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
  catch(err){bkPend=null;bkBtns(false);$('bEx').disabled=true;$('bT').textContent='Not a DMG db backup'}});
 // Everything is read and prepared first; then the photos are swapped in one step, so a closed app or a full phone leaves the old collection as it was.
 async function bkRestore(){const {z,col,photos}=bkPend;bkPend=null;bkBusy=true;bkBtns(false,true);const recs=new Map();let done=false;
- try{for(let k=0;k<photos.length;k++){$('bT').textContent=`Importing ${k+1} / ${photos.length}`;const code=photos[k].split('/').pop().slice(0,-4).toUpperCase();
+ $('bT').innerHTML='<div class="ipb">IMPORTING<div class="pmb"><s></s></div></div>';const bar=$('bT').querySelector('s');
+ try{for(let k=0;k<photos.length;k++){bar.style.width=(k+1)/photos.length*100+'%';const code=photos[k].split('/').pop().slice(0,-4).toUpperCase();
    try{recs.set(code,await photoRec(new Blob([await entryBytes(z.get(photos[k]))],{type:'image/jpeg'}),(col.photos||{})[code]))}catch(e){}}
   done=!(photos.length&&!recs.size)&&(await idbX('readwrite',s=>{s.clear();for(const [c,r] of recs)s.put(r,c)})).ok}catch(e){}
  if(!done){bkBusy=false;if(cur==='bk')drawBackup('Import failed, nothing changed');return}
