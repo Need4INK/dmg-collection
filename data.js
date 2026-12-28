@@ -571,7 +571,7 @@ const DMG_GAMES=[
 ["WWF War Zone", ["DMG-AWWE-USA", "DMG-AWWP-EUR"], 1998],
 ["Xenon 2", ["DMG-X2-ESP", "DMG-X2-FRG", "DMG-X2-NOE", "DMG-X2-USA"], 1992],
 ["Yogi Bear's Gold Rush", ["DMG-YG-EUR", "DMG-YG-NOE", "DMG-YG-SCN", "DMG-YG-USA"], 1994],
-["Yoshi's Cookie", ["DMG-CI-AUS", "DMG-CI-CAN", "DMG-CI-EUR", "DMG-CI-FAH", "DMG-CI-FRG", "DMG-CI-GPS", "DMG-CI-ITA", "DMG-CI-NOE", "DMG-CI-UKV", "DMG-CI-USA"], 1993],
+["Yoshi's Cookie", ["DMG-CI-AUS", "DMG-CI-CAN", "DMG-CI-ESP", "DMG-CI-EUR", "DMG-CI-FAH", "DMG-CI-FRG", "DMG-CI-GPS", "DMG-CI-ITA", "DMG-CI-NOE", "DMG-CI-UKV", "DMG-CI-USA"], 1993],
 ["Zen Intergalactic Ninja", ["DMG-ZN-NOE", "DMG-ZN-UKV", "DMG-ZN-USA"], 1995],
 ["Zool", ["DMG-ZG-FAH", "DMG-ZG-NOE", "DMG-ZG-UKV", "DMG-ZG-USA"], 1993],
 ["Zoop", ["DMG-AZPE-USA", "DMG-AZPP-EUR"], 1995]
