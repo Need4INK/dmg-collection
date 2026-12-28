@@ -201,7 +201,7 @@ const DMG_GAMES=[
 ["Sea Battle", ["DMG-AB8P-EUR", "DMG-AB8D-NOE", "DMG-AB8F-FRA"], 1998],
 ["Shadow Warriors", ["DMG-NG-ASI", "DMG-NG-AUS", "DMG-NG-ESP", "DMG-NG-FAH", "DMG-NG-FRG", "DMG-NG-ITA", "DMG-NG-NOE", "DMG-NG-SCN", "DMG-NG-UKV", "DMG-NG-USA"], 1991],
 ["Soccer", ["DMG-YK-AUS", "DMG-YK-ESP", "DMG-YK-EUR", "DMG-YK-FAH", "DMG-YK-FRG", "DMG-YK-ITA", "DMG-YK-NOE", "DMG-YK-UKV", "DMG-YK-USA"], 1994],
-["Spirit of F1", ["DMG-FZ-FAH", "DMG-FZ-NOE", "DMG-FZ-USA"], 1992],
+["Spirit of F1", ["DMG-FZ-FAH", "DMG-FZ-FRG", "DMG-FZ-NOE", "DMG-FZ-USA"], 1992],
 ["Spot the Cool Adventure", ["DMG-CU-ESP", "DMG-CU-FAH", "DMG-CU-FRG", "DMG-CU-ITA", "DMG-CU-SCN", "DMG-CU-UKV", "DMG-CU-USA"], 1992],
 ["Tasmanian Devil in Island Chase", ["DMG-ZT-FAH", "DMG-ZT-HOL", "DMG-ZT-ITA", "DMG-ZT-NOE", "DMG-ZT-UKV", "DMG-ZT-USA"], 1994],
 ["Tintin au Tibet", ["DMG-AT6P-ESP", "DMG-AT6P-EUR", "DMG-AT6P-FAH", "DMG-AT6P-FRG", "DMG-AT6P-NOE", "DMG-AT6X-ESP", "DMG-AT6X-ITA", "DMG-AT6X-SCN"], 1996],
