@@ -370,10 +370,11 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 #sL{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;--lw:48px}#sL[data-t=g]{--lw:86px}
 .sr{flex:0 1 26px;min-height:0;display:flex;align-items:center;gap:8px;font:600 12px/1 Inter,system-ui,sans-serif;color:#e8e6ea;white-space:nowrap}
 .sr>b{width:var(--lw);flex:none;font-weight:600}.sr>span{width:54px;flex:none;text-align:right;font-variant-numeric:tabular-nums}.sr>span i{font-style:normal;color:#8d8994}
-.sb{flex:1;min-width:0;height:min(18px,100% - 4px);border-radius:4px;background:#2e2b34;position:relative;overflow:hidden}
-.sb s{position:absolute;left:0;top:0;bottom:0;background:var(--lcd);border-radius:4px;text-decoration:none}
+.sb{flex:1;min-width:0;height:min(18px,100% - 4px);border-radius:9px;background:#2e2b34;position:relative;overflow:hidden}
+.sb s{position:absolute;inset:0;background:var(--lcd);border-radius:9px;text-decoration:none} /* full-length pill slid left, so its end is round at any % */
 .sb em{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:700 11px/1 Jost,system-ui,sans-serif;color:#141416}
 .sb em.o{color:#e8e6ea}
+#sBar{position:absolute;left:16px;right:22px;bottom:10px;height:18px;display:flex;pointer-events:none}#sBar .sb{height:18px;background:#3a3740}#sBar em{font-size:12px} /* banner: one variant of every game */
 .sr.set>b{color:var(--lcd)}.sd{flex:none;height:1px;background:#3a3740}
 #st .seg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#st .seg button{height:44px}
 </style>
@@ -469,7 +470,8 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
   <div class="banner">
     <div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">STATS</span></div>
     <i class="bband bst brs" aria-hidden="true"></i>
-    <div class="bnr"><div class="rslot"><button class="back" data-back aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button></div><div class="btx"><div class="big"><span id="sN"></span><small> / <span id="sT"></span></small></div><b class="lbl">VARIANTS OWNED</b><span id="sSub"></span></div></div>
+    <div class="bnr"><div class="rslot"><button class="back" data-back aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button></div><div class="btx"><div class="big"><span id="sN"></span><small> / <span id="sT"></span></small></div><b class="lbl">GAMES OWNED</b><span id="sSub"></span></div></div>
+    <div id="sBar"></div>
     </div>
   <div class="card grow"><div id="sL"></div></div>
   <div class="seg" id="sSeg"><button data-t="r" class="on">Regions</button><button data-t="g">Genres</button><button data-t="y">Years</button></div>
@@ -1909,16 +1911,17 @@ function refresh(){if(cur==='home')drawHome();else if(cur==='cat')drawCat();else
 // ---- Stats ----
 // NA SET / EU SET: games released there; owned = at least one cart from that area. GPS (many countries), AUS and ASI count in neither.
 const NA_R=['USA','CAN'],EU_R=['EUR','UKV','NOE','FRG','FAH','FRA','ESP','ITA','SCN','HOL','EUU'];let sTab='r';
-function drawStats(){const R={},A={},Y={},Z=[[0,0],[0,0]],add=(o,k,own)=>{const e=o[k]||(o[k]=[0,0]);e[1]++;if(own)e[0]++};let V=0;
+function drawStats(){const R={},A={},Y={},Z=[[0,0],[0,0]],add=(o,k,own)=>{const e=o[k]||(o[k]=[0,0]);e[1]++;if(own)e[0]++};
  GAMES.forEach((G,i)=>{const own=OWN_GAMES.has(i);const g=genreOf(G);if(g!=null&&g>=0)add(A,g,own);if(G[2])add(Y,G[2],own);
-  for(const c of G[1]){V++;add(R,c.split('-').pop(),OWN_CODES.has(c))}
+  for(const c of G[1])add(R,c.split('-').pop(),OWN_CODES.has(c));
   [NA_R,EU_R].forEach((L,k)=>{const l=G[1].filter(c=>L.includes(c.split('-').pop()));if(l.length){Z[k][1]++;if(l.some(c=>OWN_CODES.has(c)))Z[k][0]++}})});
- const n=OWN_CODES.size;$('sN').textContent=n;$('sT').textContent=V;$('sSub').textContent=`${pctS(n,V)} · ${V-n} to go`;
- const row=(l,[a,b],c='')=>{const p=b?a/b*100:0,o=p<20;return `<div class="sr ${c}"><b>${l}</b><div class="sb"><s style="width:${p}%"></s><em ${o?`class="o" style="left:calc(${p}% + 5px)"`:`style="right:calc(${100-p}% + 5px)"`}>${pctS(a,b)}</em></div><span>${a}<i>/${b}</i></span></div>`};
+ const n=OWN_GAMES.size;$('sN').textContent=n;$('sT').textContent=TOTAL;$('sSub').textContent=`${TOTAL-n} unique game${TOTAL-n===1?'':'s'} to go`;$('sBar').innerHTML=barS(n,TOTAL); // the goal: one variant of every game
+ const row=(l,[a,b],c='')=>`<div class="sr ${c}"><b>${l}</b>${barS(a,b)}<span>${a}<i>/${b}</i></span></div>`;
  const big=o=>Object.keys(o).sort((x,y)=>o[y][1]-o[x][1]||(x<y?-1:1));
  $('sL').dataset.t=sTab;$('sL').innerHTML=sTab==='r'?row('NA SET',Z[0],'set')+row('EU SET',Z[1],'set')+'<div class="sd"></div>'+big(R).map(k=>row(esc(k),R[k])).join('')
   :sTab==='g'?big(A).map(k=>row(DMG_GENRES[k],A[k])).join(''):Object.keys(Y).sort().map(k=>row(esc(k),Y[k])).join('');
  for(const b of $('sSeg').children)b.classList.toggle('on',b.dataset.t===sTab)}
+function barS(a,b){const p=b?a/b*100:0;return `<div class="sb"><s style="transform:translateX(${p-100}%)"></s><em ${p<20?`class="o" style="left:calc(${p}% + 5px)"`:`style="right:calc(${100-p}% + 7px)"`}>${pctS(a,b)}</em></div>`}
 // Rounded, but 0% and 100% only when it really is none / all.
 function pctS(a,b){return (!a||!b?0:a===b?100:Math.min(99,Math.max(1,Math.round(a/b*100))))+'%'}
 $('toSt').addEventListener('click',()=>{tipDone();go('st')});
