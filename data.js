@@ -436,7 +436,7 @@ const DMG_GAMES=[
 ["R-Type II", ["DMG-RZ-FAH", "DMG-RZ-FRG", "DMG-RZ-NOE", "DMG-RZ-UKV"], 1992],
 ["Rugrats Movie (the)", ["DMG-ARGE-USA"], 1998],
 ["Samurai Shodown", ["DMG-X4-EUR", "DMG-X4-FAH", "DMG-X4-NOE", "DMG-X4-USA"], 1994],
-["SeaQuest DSV", ["DMG-ASQE-USA", "DMG-ASQP-EUR"], 1994],
+["SeaQuest DSV", ["DMG-ASQE-USA", "DMG-ASQE-EUR"], 1994],
 ["Sensible Soccer", ["DMG-VZ-FAH", "DMG-VZ-NOE", "DMG-VZ-UKV"], 1994],
 ["Serpent", ["DMG-KM-USA"], 1990],
 ["Shanghai", ["DMG-SH-USA"], 1990],
