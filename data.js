@@ -142,7 +142,7 @@ const DMG_GAMES=[
 ["Dr. Franken II", ["DMG-DJ-FAH", "DMG-DJ-ITA", "DMG-DJ-NOE", "DMG-DJ-UKV", "DMG-DJ-USA"], 1993],
 ["Dr. Mario", ["DMG-VU-AUS", "DMG-VU-CAN", "DMG-VU-ESP", "DMG-VU-EUR", "DMG-VU-FAH", "DMG-VU-FRG", "DMG-VU-GPS", "DMG-VU-ITA", "DMG-VU-NOE", "DMG-VU-SCN", "DMG-VU-UKV", "DMG-VU-USA"], 1990],
 ["Dracula (Bram Stoker's)", ["DMG-D4-FAH", "DMG-D4-NOE", "DMG-D4-UKV", "DMG-D4-USA"], 1993],
-["Dragon Heart", ["DMG-ADHE-USA", "DMG-ADHF-FAH", "DMG-ADHF-FRA", "DMG-ADHP-EUR"], 1996],
+["Dragon Heart", ["DMG-ADHE-USA", "DMG-ADHF-FAH", "DMG-ADHF-FRA", "DMG-ADHP-EUR", "DMG-ADHP-FAH"], 1996],
 ["Dragon's Lair the Legend (Sullivan Bluth Presents)", ["DMG-DL-AUS", "DMG-DL-ESP", "DMG-DL-FAH", "DMG-DL-FRG", "DMG-DL-ITA", "DMG-DL-NOE", "DMG-DL-SCN", "DMG-DL-UKV", "DMG-DL-USA"], 1990],
 ["Dropzone", ["DMG-DP-NOE", "DMG-DP-UKV"], 1993],
 ["Duck Tales (Disney's)", ["DMG-DT-AUS", "DMG-DT-ESP", "DMG-DT-EUR", "DMG-DT-FAH", "DMG-DT-FRG", "DMG-DT-GPS", "DMG-DT-ITA", "DMG-DT-NOE", "DMG-DT-SCN", "DMG-DT-UKV", "DMG-DT-USA"], 1990],
