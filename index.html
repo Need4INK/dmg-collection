@@ -165,10 +165,6 @@ body{display:block}
 .cw{position:relative;display:block}
 .cart{display:block;aspect-ratio:56/65;width:100%;background:#5d5a63;padding:2px}.cart img{display:block;width:100%;height:100%;object-fit:cover;background:#a09ca7}
 .ghost{display:block;aspect-ratio:56/65;width:100%;border:1px dashed #4a4651;border-radius:4px 10px 4px 4px;background:#26232a}
-.cm{position:absolute;right:4px;bottom:4px;width:18px;height:14.85px;color:#a19ca8;font-style:normal}.cm.f{color:#9bbc0f}.cm{opacity:.6}.cm.fade{opacity:.35} /* softened; not owned: faded like its photo (restored in v127: lost in v117 with the old glow line) */
-
-.cm svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
-.cm b{position:absolute;inset:0;display:grid;place-items:center;font:700 10px/1 Jost,system-ui,sans-serif;color:#141216}
 .wide{flex:none;height:52px;border-radius:12px;border:0;background:#2a2730;color:#fff;font:700 15px Jost,system-ui,sans-serif;letter-spacing:2px;margin:auto 64px 0 0}
 .fab{position:fixed;z-index:5;right:max(20px,calc(var(--W) / 2 - 300px));bottom:calc(16px + var(--sb));width:52px;height:52px;padding:0;border-radius:50%;border:0;background:#ab2b64;color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fab .x{display:none}.fab.close .x{display:block}.fab.close .p{display:none}
@@ -375,6 +371,20 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 .sb em{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:700 11px/1 Jost,system-ui,sans-serif;color:#141416}
 .sb em.o{color:#e8e6ea}
 #sBar{position:absolute;left:16px;right:22px;bottom:10px;height:18px;display:flex;pointer-events:none}#sBar .sb{height:18px;background:#3a3740}#sBar em{font-size:12px} /* banner: one variant of every game */
+.bkb.htb{top:calc(6.5cqw + 78px);height:36px}
+/* Photo hunt: variants without a photo or with one that needs replacing, and where to look for a real one */
+#ht .topband{visibility:hidden}#ht .banner{position:relative;container-type:inline-size;padding-top:calc(6.5% + 12px)}
+#ht .bnr{align-items:flex-start;height:92px}#ht .btx{margin-top:0}#ht .rslot .back{width:40px;height:40px}
+#ht .big{white-space:nowrap}#hhSub{display:block;height:19px;line-height:19px;font-size:13.2px;white-space:nowrap}
+#hhBar{position:absolute;left:16px;right:22px;bottom:10px;height:18px;display:flex;pointer-events:none}#hhBar .sb{height:18px;background:#3a3740}#hhBar em{font-size:12px}
+#hhC{padding-top:4px;padding-bottom:4px}#hhL{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.hh{display:flex;align-items:center;gap:8px;height:58px;border-top:1px solid #2a2730;content-visibility:auto;contain-intrinsic-size:auto 58px}.hh:first-child{border-top:0}
+.hh>button{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:100%;padding:0;border:0;background:none;text-align:left;color:#e8e6ea}
+.hh .cw{flex:none;width:39px}.hh .tx{min-width:0;flex:1}.hh b{display:block;font:600 13px/17px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hh small{display:block;font:400 12px/16px Inter,system-ui,sans-serif;color:#a9a4b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hh a{flex:none;width:62px;height:34px;border-radius:9px;background:#2a2730;color:#fff;font:600 12px/34px Inter,system-ui,sans-serif;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}.hh a+a{margin-left:-3px}.hh a.f{background:var(--lcd);color:#141416}
+.hhn{font-size:13px;color:#a9a4b0;padding:12px 0}
+#ht .seg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#ht .seg>button{height:44px}#hhX{top:auto;bottom:calc(100% + 6px)}
 .sr.set>b{color:var(--lcd)}.sd{flex:none;height:1px;background:#3a3740}
 #st .seg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#st .seg button{height:44px}
 </style>
@@ -388,6 +398,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     <i class="bband bst brs" aria-hidden="true"></i>
     <button class="bkb" id="toBk" aria-label="Backup"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4a1 1 0 0 1 1-1h11.5L19 6.5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M7 3v5h7V3M6.5 19v-6h9v6"/></svg></button>
     <button class="bkb stb" id="toSt" aria-label="Stats"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4.2A7.6 7.6 0 1 0 17.8 12.5H9.5z"/><path d="M13 2.8v6.2h6.2A6.4 6.4 0 0 0 13 2.8z"/></svg></button>
+    <button class="bkb htb" id="toHt" aria-label="Photo hunt"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6.4h3L8 4h6l1.8 2.4h3a1 1 0 0 1 1 1v9.6a1 1 0 0 1-1 1H3.2a1 1 0 0 1-1-1V7.4a1 1 0 0 1 1-1z"/><circle cx="11" cy="11.8" r="3.2"/></svg></button>
     <button class="tip1" id="tip1" hidden>Back up or restore your collection here</button>
     <div class="bnr">
       <div class="ring" id="hRing"><span id="hPct">0%</span></div>
@@ -475,6 +486,19 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     </div>
   <div class="card grow"><div id="sL"></div></div>
   <div class="seg" id="sSeg"><button data-t="r" class="on">Regions</button><button data-t="g">Genres</button><button data-t="y">Years</button></div>
+</div>
+
+<!-- Photo hunt: variants whose photo is missing or needs replacing -->
+<div class="scr app" id="ht">
+  <div class="stripes topband" aria-hidden="true"><i></i><i></i></div>
+  <div class="banner">
+    <div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">PHOTO HUNT</span></div>
+    <i class="bband bst brs" aria-hidden="true"></i>
+    <div class="bnr"><div class="rslot"><button class="back" data-back aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button></div><div class="btx"><div class="big"><span id="hhN"></span><small> / <span id="hhT"></span></small></div><b class="lbl">PHOTOS TO FIND</b><span id="hhSub"></span></div></div>
+    <div id="hhBar"></div>
+    </div>
+  <div class="card grow" id="hhC"><div id="hhL"></div></div>
+  <div class="seg" id="hhSeg"><button data-h="all">All <span></span></button><button data-h="link">Found <span></span></button><button data-h="r"><b id="hhR">Region</b> <span></span><i class="cv" aria-hidden="true"></i></button><div class="xf" id="hhX" hidden></div></div>
 </div>
 
 <button class="fab" id="fab" aria-label="Scan a cart">
@@ -1823,10 +1847,15 @@ async function thumbOf(blob){const u=URL.createObjectURL(blob);try{const im=awai
  return await new Promise(r=>c.toBlob(r,'image/jpeg',.8))}finally{URL.revokeObjectURL(u)}}
 const photoRec=async(full,t)=>({full,thumb:await thumbOf(full),tv:3,t:t||Date.now()});
 function dropThumb(c){if(THUMB.has(c)){URL.revokeObjectURL(THUMB.get(c));THUMB.delete(c)}}
+// Photos waiting for a better one (see Photo hunt).
+const okHunt=h=>h&&typeof h==='object'&&!Array.isArray(h)?Object.fromEntries(Object.entries(h).filter(([c,x])=>x&&typeof x==='object').map(([c,x])=>[c,{r:String(x.r||''),...(/^https:\/\//.test(x.u)?{u:x.u}:{})}])):{};
+let HUNT=(()=>{try{return okHunt(JSON.parse(localStorage.getItem('dmgHunt')||'{}'))}catch(e){return {}}})();
+function saveHunt(){try{localStorage.setItem('dmgHunt',JSON.stringify(HUNT))}catch(e){}}
+function huntDone(l){let n=0;for(const c of l)if(HUNT[c]){delete HUNT[c];n++}if(n)saveHunt()}
 let writing=0; // photos being saved: no update reload meanwhile
 // true only when the photo is really stored
 async function keepPhoto(code,blob,tag){writing++;try{const full=tag&&quad?await tagJpeg(blob,photoMeta(code)).catch(()=>blob):blob,rec=await photoRec(full);
- if(!(await idbX('readwrite',s=>s.put(rec,code))).ok)return false;PHOTOS.add(code);markEdit();dropThumb(code);dirty=true;return true}catch(e){return false}finally{writing--}}
+ if(!(await idbX('readwrite',s=>s.put(rec,code))).ok)return false;PHOTOS.add(code);huntDone([code]);markEdit();dropThumb(code);dirty=true;return true}catch(e){return false}finally{writing--}}
 // Several photos saved by this app, picked at once: each one is filed under the code in its metadata and marked as owned.
 async function importPhotos(fs){let n=0,skip=0,bad=0;const add=[];
  for(let k=0;k<fs.length;k++){note('Importing photos…',`${k+1} of ${fs.length}`);const f=fs[k],info=await scannedInfo(f);
@@ -1845,16 +1874,12 @@ async function thumbURL(code){if(THUMB.has(code))return THUMB.get(code);const r=
 const PENW='<i class="pw" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13 7l4 4"/></svg></i>';
 const PEN='<svg class="pn" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g transform="rotate(-45 10 10)" stroke="#141416" stroke-width="1.3" stroke-linejoin="round"><path d="M-1 10L5 6.8V13.2Z" fill="#ffe08a"/><path d="M-1 10L1.6 8.6V11.4Z" fill="#141416"/><rect x="5" y="6.8" width="11.5" height="6.4" fill="#f5a623"/><path d="M16.5 6.8H18.6A3.2 3.2 0 0 1 18.6 13.2H16.5Z" fill="#e8453c"/></g></svg>';
 const isMine=i=>{const g=GAMES[i];return !!g&&(g.u!=null||(g.k!=null&&(g.k in MODS.e||g.k in (MODS.g||{}))))};
-// Tile camera (catalog): one filled camera with a dark lens, at 60% (35% on not-owned tiles, like the photo); green = every code has a photo (owned or not), grey = not every code has a photo; shown on owned tiles and on faded (not owned, some photo) tiles.
-// Count of owned regions (2+) replaces the lens. Edited/added games are flagged on the Game page only.
+// Camera shape (Backup banner).
 const CAMB='M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z';
-const camHTML=(full,n,fade)=>`<i class="cm${full?' f':''}${fade?' fade':''}" aria-hidden="true"><svg viewBox="2 3.5 20 16.5"><path fill="currentColor" d="${CAMB}"/>${n>1?'':'<circle cx="12" cy="13" r="3.6" fill="#141216"/>'}</svg>${n>1?`<b>${n}</b>`:''}</i>`;
-function cartHTML(i,cls='',dot){const own=OWN_GAMES.has(i),pc=own&&photoCode(i),n=(OWN_GAMES.get(i)||[]).length,cs=GAMES[i][1],rr=dot&&isRare(GAMES[i])?' rare':'';
- const full=cs.length>0&&cs.every(c=>PHOTOS.has(c));
+function cartHTML(i,cls='',dot){const own=OWN_GAMES.has(i),pc=own&&photoCode(i),cs=GAMES[i][1],rr=dot&&isRare(GAMES[i])?' rare':'';
  const fc=!own&&cs.find(c=>PHOTOS.has(c)); // not owned but a variant has a photo: shown faded (catalog only)
- const cam=dot&&(own||fc)?camHTML(full,n,!own):'';
- if(fc)return `<span class="cw${rr}"><span class="cart fade"><img alt="" data-c="${fc}" src="${PLACE}"></span>${cam}</span>`;
- return own?`<span class="cw${rr}"><span class="cart"><img alt="" ${pc?`data-c="${pc}" src="${PLACE}"`:`src="${PLACE}"`}></span>${cam}</span>`:`<span class="ghost${rr}"></span>`}
+ if(fc)return `<span class="cw${rr}"><span class="cart fade"><img alt="" data-c="${fc}" src="${PLACE}"></span></span>`;
+ return own?`<span class="cw${rr}"><span class="cart"><img alt="" ${pc?`data-c="${pc}" src="${PLACE}"`:`src="${PLACE}"`}></span></span>`:`<span class="ghost${rr}"></span>`}
 // Photos load when their tile scrolls into view.
 const lazy=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const im=e.target;lazy.unobserve(im);
  thumbURL(im.dataset.c).then(u=>{if(!im.isConnected)return;im.src=u;if($('cGrid').contains(im))far.observe(im)})}},{rootMargin:'300px'});
@@ -1871,7 +1896,7 @@ function clearScan(){pickN++;showZoom(null);scanEd=null;src=null;srcData=null;qu
  view.style.display='none';$('empty').style.display='';for(const id of ['auto','reset','flip','save','lum'])$(id).disabled=true;setLum(0);wraw=null;
  if(outURL){URL.revokeObjectURL(outURL);outURL=null}$('outImg').src=PLACE;$('outMeta').innerHTML=`<b>${OW}×${OH}</b> · –`;
  $('code').value='';codeChanged();status('')}
-function go(id,push=true){$('cXf').hidden=true;hidePk();hideInfo();if(id===cur)return refresh();if(push){stack.push(cur);pushHist(id)}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
+function go(id,push=true){$('cXf').hidden=$('hhX').hidden=true;hidePk();hideInfo();if(id===cur)return refresh();if(push){stack.push(cur);pushHist(id)}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
  if(cur==='gv'&&gEditing&&id!=='scan')endEdit(); // left without Save: edits are dropped (a trip to the scanner from the photo keeps them)
  if(id==='gv'&&gEditing&&gScanOwn){for(const r of gRows){const c=r.c.trim().toUpperCase();if(OWN_CODES.has(c)!==gScanOwn.has(c))r.own=OWN_CODES.has(c)}} // ownership changed in the scanner
  gScanOwn=null;$('fab').hidden=id==='gv'&&gEditing;
@@ -1906,7 +1931,32 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 $('tip1').addEventListener('click',tipDone);
 $('toBk').addEventListener('click',()=>{tipDone();go('bk')});
 $('hAll').addEventListener('click',()=>{setFilter('own');go('cat')});
-function refresh(){if(cur==='home')drawHome();else if(cur==='cat')drawCat();else if(cur==='gv')drawGame();else if(cur==='bk')drawBackup();else if(cur==='st')drawStats()}
+function refresh(){if(cur==='home')drawHome();else if(cur==='cat')drawCat();else if(cur==='gv')drawGame();else if(cur==='bk')drawBackup();else if(cur==='st')drawStats();else if(cur==='ht')drawHunt()}
+
+// ---- Photo hunt ----
+// HUNT = photos waiting for a better one: {code: {r: reason (w watermark, p pasted label, s small), u: listing with a real one}}. It comes with a backup, stays on
+// this phone, and a code leaves it when a new photo of it is saved. Codes with no photo at all are listed too. Tapping a row opens the game at that variant (+ = scanner).
+const HWHY={w:'watermark',p:'pasted label',s:'too small'};let hF='all',hReg='';
+const huntAll=()=>GAMES.flatMap((G,i)=>G[1].filter(c=>HUNT[c]||!PHOTOS.has(c)).map(c=>({c,i,r:c.split('-').pop(),h:PHOTOS.has(c)?HUNT[c]:{...HUNT[c],r:''}})));
+// Two places to look per region: the local eBay, and the local second-hand site (or an image search for the printed code).
+const HSITE={USA:['com','m'],CAN:['ca','g'],UKV:['co.uk','v:co.uk'],NOE:['de','k'],FRG:['de','k'],EUU:['de','k'],EUR:['de','v:fr'],FAH:['fr','v:fr'],FRA:['fr','v:fr'],ESP:['es','w'],ITA:['it','v:it'],SCN:['com','t'],HOL:['nl','n'],AUS:['com.au','g']};
+function huntLinks(c,t){const [e,x]=HSITE[c.split('-').pop()]||['com','g'],q='game boy '+t.replace(/\(.*?\)/g,'').replace(/[^\p{L}\p{N}&' .-]/gu,' ').replace(/\s+/g,' ').trim(),Q=encodeURIComponent(q),k=x[0];
+ return [['eBay',`https://www.ebay.${e}/sch/i.html?_nkw=${Q}`],k==='v'?['Vinted',`https://www.vinted.${x.slice(2)}/catalog?search_text=${Q}`]:k==='k'?['Kleinanz.',`https://www.kleinanzeigen.de/s-${encodeURIComponent(q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'))}/k0`]
+  :k==='w'?['Wallapop',`https://es.wallapop.com/search?keywords=${Q}`]:k==='t'?['Tradera',`https://www.tradera.com/search?q=${Q}`]:k==='m'?['Mercari',`https://www.mercari.com/search/?keyword=${Q}`]:k==='n'?['Marktpl.',`https://www.marktplaats.nl/q/${Q.replace(/%20/g,'+')}/`]
+  :['Google',`https://www.google.com/search?udm=2&q=${encodeURIComponent('"'+c+'"')}`]]}
+function drawHunt(){const A=huntAll(),V=GAMES.reduce((n,G)=>n+G[1].length,0),R={};for(const x of A)R[x.r]=(R[x.r]||0)+1;const F=A.filter(x=>x.h.u);
+ if(hF==='r'&&!R[hReg]||hF==='link'&&!F.length)hF='all';if(!R[hReg])hReg='';
+ const miss=A.filter(x=>!PHOTOS.has(x.c)).length,L=hF==='all'?A:hF==='link'?F:A.filter(x=>x.r===hReg),box=$('hhL'),y=box.scrollTop;
+ $('hhN').textContent=A.length;$('hhT').textContent=V;$('hhSub').textContent=`${A.length-miss} to replace · ${miss} missing`;$('hhBar').innerHTML=barS(V-A.length,V);
+ box.innerHTML=L.map(({c,i,h})=>{const g=GAMES[i],l=huntLinks(c,g[0]);if(h.u)l[1]=['Found',h.u,1];
+  return `<div class="hh"><button data-c="${c}" data-g="${i}"><span class="cw">${PHOTOS.has(c)?`<span class="cart"><img alt="" data-c="${c}" src="${PLACE}"></span>`:'<span class="ghost"></span>'}</span><span class="tx"><b>${esc(g[0])}</b><small>${esc(c)}</small><small>${HWHY[h.r]||'no photo'}</small></span></button>${l.map(([n,u,f])=>`<a${f?' class="f"':''} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}</div>`}).join('')||'<p class="hhn">Every variant has a good photo</p>';
+ box.scrollTop=y;loadThumbs(box);const B=$('hhSeg').querySelectorAll('[data-h]');B[0].lastElementChild.textContent=A.length;B[1].lastElementChild.textContent=F.length;B[1].disabled=!F.length;
+ $('hhR').textContent=hReg||'Region';B[2].querySelector('span').textContent=hReg?R[hReg]:'';for(const b of B)b.classList.toggle('on',b.dataset.h===hF);
+ $('hhX').innerHTML=Object.keys(R).sort((a,b)=>R[b]-R[a]||(a<b?-1:1)).map(k=>`<button data-r="${k}"${hF==='r'&&k===hReg?' class="on"':''}>${k} <span>${R[k]}</span></button>`).join('')}
+$('toHt').addEventListener('click',()=>{tipDone();$('hhL').scrollTop=0;go('ht')});
+$('hhSeg').addEventListener('click',e=>{const r=e.target.closest('[data-r]'),b=e.target.closest('[data-h]'),x=$('hhX');if(r){hReg=r.dataset.r;hF='r'}else if(!b)return;
+ else if(b.dataset.h==='r'){if(!hReg||hF==='r'){x.hidden=!x.hidden;return}hF='r'}else hF=b.dataset.h;x.hidden=true;$('hhL').scrollTop=0;drawHunt();$('hhL').scrollTop=0});
+$('hhL').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;gIdx=+b.dataset.g;endEdit();gSel=b.dataset.c;go('gv')});
 
 // ---- Stats ----
 // NA SET / EU SET: games released there; owned = at least one cart from that area. GPS (many countries), AUS and ASI count in neither.
@@ -2045,7 +2095,7 @@ $('cSeg').addEventListener('click',e=>{const x=e.target.closest('[data-x]');
  if(b.dataset.f==='x'){if(filt===xSel){drawXf();$('cXf').hidden=!$('cXf').hidden}else{setFilter(xSel);$('cGrid').scrollTop=0}return}
  setFilter(b.dataset.f);$('cGrid').scrollTop=0});
 let xfEat=0; // a tap outside closes the panel and does nothing else (its click is swallowed)
-document.addEventListener('pointerdown',e=>{if(!$('cXf').hidden&&!e.target.closest('#cSeg')){$('cXf').hidden=true;xfEat=Date.now()}},true);
+document.addEventListener('pointerdown',e=>{for(const [p,s] of [['cXf','#cSeg'],['hhX','#hhSeg']])if(!$(p).hidden&&!e.target.closest(s)){$(p).hidden=true;xfEat=Date.now()}},true);
 document.addEventListener('click',e=>{if(xfEat&&Date.now()-xfEat<600){xfEat=0;e.preventDefault();e.stopPropagation()}},true);
 function setQuery(v){$('cQ').value=v;$('cQx').hidden=!v;applyFilter();$('cGrid').scrollTop=0}
 $('cQ').addEventListener('input',()=>setQuery($('cQ').value));
@@ -2123,7 +2173,7 @@ async function saveGame1(){const old=gNew?null:GAMES[gIdx],bo=old&&old.k!=null?B
   for(const r of rows){const c=r.c.trim().toUpperCase(),b=r.o&&phd.get(r.o);if(b&&!forg.has(r.o)&&!forg.has(c)){put.set(c,await photoRec(b));newPh.push(c)}} // photos adjusted in the scanner
   if(del.size||put.size)okP=(await idbX('readwrite',st=>{for(const c of del)st.delete(c);for(const [c,x] of put)st.put(x,c)})).ok}catch(e){okP=false}finally{writing--}
  if(!okP){if(gRows===edit0){const b=$('gEdit');b.textContent='Failed';setTimeout(()=>{if(gRows===edit0)b.textContent='Save'},2500)}return}
- for(const c of del){PHOTOS.delete(c);dropThumb(c)}for(const c of put.keys()){PHOTOS.add(c);dropThumb(c)}
+ for(const c of del){PHOTOS.delete(c);dropThumb(c)}for(const c of put.keys()){PHOTOS.add(c);dropThumb(c)}huntDone(newPh);
  const ren=new Map(mv.map(r=>[r.o,r.c.trim().toUpperCase()]));try{localStorage.setItem('dmgRecent',JSON.stringify(recentList().filter(r=>!gone.includes(r.c)).map(r=>ren.has(r.c)?{...r,c:ren.get(r.c)}:r)))}catch(e){}
  for(const r of mv)own.delete(r.o);for(const c of gone)own.delete(c);
  for(const r of rows){const c=r.c.trim().toUpperCase();if(r.own){if(!own.has(c)&&!(r.o&&OWN_CODES.has(r.o)))added.push(c);own.add(c)}else own.delete(c)}
@@ -2252,7 +2302,7 @@ async function drawBackup(msg){drawPh();if(bkBusy)return;const job=++bkJob;bkPen
  const keys=kq.result,recs=got.out;
  for(let k=0;k<keys.length;k++){if(job!==bkJob)return;const r=recs[k];try{files.push({name:`photos/${keys[k]}.jpg`,data:new Uint8Array(await r.full.arrayBuffer())});ph[keys[k]]=r.t||0}catch(e){lost++}}
  if(job!==bkJob||cur!=='bk')return;
- files.unshift({name:'collection.json',data:new TextEncoder().encode(JSON.stringify({dmgdb:1,exported:new Date().toISOString(),mods:MODS,games:GAMES,owned:[...OWN_CODES],recent:recentList(),notes:NOTES,rare:[...RARE],photos:ph}))});
+ files.unshift({name:'collection.json',data:new TextEncoder().encode(JSON.stringify({dmgdb:1,exported:new Date().toISOString(),mods:MODS,games:GAMES,owned:[...OWN_CODES],recent:recentList(),notes:NOTES,rare:[...RARE],hunt:HUNT,photos:ph}))});
  bkZip=zipBlob(files);bkN=files.length-1;bkShow(OWN_CODES.size,files.length-1,bkZip.size,lost?`${lost} photo${lost===1?'':'s'} can't be read`:msg||bkStamp());$('bEx').disabled=false}
 $('bEx').addEventListener('click',async()=>{if(bkPend)return bkRestore();if(!bkZip)return;
  const d=new Date(),name=`dmgdb-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`,file=new File([bkZip],name,{type:'application/zip'});
@@ -2277,7 +2327,7 @@ async function bkRestore(){const {z,col,photos}=bkPend;bkPend=null;bkBusy=true;b
  const key=GAMES[gIdx]?gKey(GAMES[gIdx]):null,n=recs.size;
  PHOTOS.clear();for(const c of recs.keys())PHOTOS.add(c);for(const u of THUMB.values())URL.revokeObjectURL(u);THUMB.clear();
  try{const m=okMods(col.mods)?col.mods:okGames(col.games)?modsFrom(col.games):null;if(m){MODS=m;mergeMods();cleanMods();saveMods();buildGames();indexGames();syncCodes();built=false}}catch(e){} // backups carry my game-list changes
- NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();RARE.clear();(Array.isArray(col.rare)?col.rare:[]).forEach(k=>RARE.add(k));saveRare();mergeMarks();
+ HUNT=okHunt(col.hunt);saveHunt();NOTES=col.notes&&typeof col.notes==='object'&&!Array.isArray(col.notes)?col.notes:{};saveNotes();RARE.clear();(Array.isArray(col.rare)?col.rare:[]).forEach(k=>RARE.add(k));saveRare();mergeMarks();
  setOwned(col.owned);
  try{localStorage.setItem('dmgOwned',JSON.stringify([...OWN_CODES]));localStorage.setItem('dmgRecent',JSON.stringify(Array.isArray(col.recent)?col.recent.slice(-60):[]))}catch(e){}
  bkAdd('i',OWN_CODES.size,n);dirty=true;bkBusy=false;
