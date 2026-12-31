@@ -1360,6 +1360,62 @@ let CONF_MODEL = { b: -6.2586, w: { j: 1.5264, jApp: 2.8488, snapDrop: -0.0567, 
 const VERSION = '0.2.0';
   return { detectCartridge, DEFAULTS, CANON, VERSION, metricAspect };
 }
+// Shell matcher: finds the cart from the parts every cart shares (banner, ridges, label frame, arrow), so the outer edges may be cut off.
+function makeShell(REF,homog){
+ const w=REF.w,h=REF.h,t=atob(REF.b),P=[];const A=new Float32Array(w*h);for(let i=0;i<w*h;i++){const b=t.charCodeAt(i>>1);A[i]=(i&1?b&15:b>>4)/15}
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const u=(x+.5)/w,v=(y+.5)/h;if(u>.225&&u<.78&&v>.315&&v<.845)continue;if(u>.89&&v<.06)continue;P.push([u,v,A[y*w+x]])}
+ // fixed pseudo-random order, so any first part of the list is an even sample
+ let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=P.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[P[i],P[j]]=[P[j],P[i]]}
+ const N=P.length,PU=Float32Array.from(P,p=>p[0]),PV=Float32Array.from(P,p=>p[1]),PA=Float32Array.from(P,p=>p[2]),R=1.139;
+ function lev(g,W,H){const b=new Float32Array(W*H),m=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<H){s+=g[Y*W+X];n++}}b[y*W+x]=s/n}
+  const q=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,gx=(b[i-W+1]+2*b[i+1]+b[i+W+1]-b[i-W-1]-2*b[i-1]-b[i+W-1])/8,gy=(b[i+W-1]+2*b[i+W]+b[i+W+1]-b[i-W-1]-2*b[i-W]-b[i-W+1])/8;m[i]=Math.hypot(gx,gy);if((i%5)===0)q.push(m[i])}
+  q.sort((a,b)=>a-b);const k=q[(q.length*.8)|0]+1.5;for(let i=0;i<m.length;i++)m[i]/=m[i]+k;return {m,W,H}}
+ function area(g,W,H,s){const w2=Math.max(8,Math.round(W*s)),h2=Math.max(8,Math.round(H*s)),o=new Float32Array(w2*h2),c=new Float32Array(w2*h2);
+  for(let y=0;y<H;y++){const yy=Math.min(h2-1,(y*h2/H)|0)*w2;for(let x=0;x<W;x++){const j=yy+Math.min(w2-1,(x*w2/W)|0);o[j]+=g[y*W+x];c[j]++}}for(let i=0;i<o.length;i++)o[i]/=c[i]||1;return {g:o,W:w2,H:h2}}
+ // correlation of the shell picture with the photo under homography M (unit square -> level px), over the points inside the photo
+ function ncc(l,M,n){const m=l.m,W=l.W,H=l.H;let c=0,sa=0,sb=0,aa=0,bb=0,ab=0;
+  for(let i=0;i<n;i++){const u=PU[i],v=PV[i],z=M[6]*u+M[7]*v+1,x=(M[0]*u+M[1]*v+M[2])/z-.5,y=(M[3]*u+M[4]*v+M[5])/z-.5;if(!(x>=1&&y>=1&&x<W-2&&y<H-2))continue;
+   const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,k=y0*W+x0,b=(m[k]*(1-fx)+m[k+1]*fx)*(1-fy)+(m[k+W]*(1-fx)+m[k+W+1]*fx)*fy,a=PA[i];c++;sa+=a;sb+=b;aa+=a*a;bb+=b*b;ab+=a*b}
+  const f=c/n;if(f<.6)return -1;const va=aa-sa*sa/c,vb=bb-sb*sb/c;if(vb<1e-6)return -1;return (ab-sa*sb/c)/Math.sqrt(va*vb)-.12*(1-f)}
+ const U=[[0,0],[1,0],[1,1],[0,1]],hq=(Q,k)=>homog(U,Q.map(p=>[p[0]*k,p[1]*k]));
+ function levels(G){const md=Math.max(G.w,G.h),L=[];for(let s=Math.min(1,700/md);md*s>90;s/=1.3){const a=area(G.g,G.w,G.h,s),l=lev(a.g,a.W,a.H);l.s=a.W/G.w;L.push(l)}return L}
+ const wid=Q=>(Math.hypot(Q[1][0]-Q[0][0],Q[1][1]-Q[0][1])+Math.hypot(Q[2][0]-Q[3][0],Q[2][1]-Q[3][1]))/2;
+ const pick=(L,Q,t)=>{const w=wid(Q);let b=L[0],e=9;for(const l of L){const d=Math.abs(Math.log(w*l.s/t));if(d<e){e=d;b=l}}return b};
+ const score=(L,Q,t=160,n=N)=>{const l=pick(L,Q,t);return ncc(l,hq(Q,l.s),Math.min(n,N))};
+ function okQ(Q){let g=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],c=Q[(i+2)%4],x=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(!(x>0))return false}
+  const d=(i,j)=>Math.hypot(Q[i][0]-Q[j][0],Q[i][1]-Q[j][1]),t=d(0,1),b=d(3,2),l=d(0,3),r=d(1,2);if(Math.max(t,b)/Math.min(t,b)>1.6||Math.max(l,r)/Math.min(l,r)>1.6)return false;const a=(l+r)/(t+b);return a>.75&&a<1.6}
+ function climb(L,Q,t,n,steps){let b=score(L,Q,t,n);const l=pick(L,Q,t),f=q=>okQ(q)?ncc(l,hq(q,l.s),Math.min(n,N)):-1;b=f(Q);
+  for(const k of steps){let go=true,it=0;while(go&&it++<14){go=false;const st=k*wid(Q),cx=(Q[0][0]+Q[1][0]+Q[2][0]+Q[3][0])/4,cy=(Q[0][1]+Q[1][1]+Q[2][1]+Q[3][1])/4,T=[];
+   for(const d of [-1,1]){T.push(q=>q.map(p=>[p[0]+d*st,p[1]]),q=>q.map(p=>[p[0],p[1]+d*st]),q=>q.map(p=>[cx+(p[0]-cx)*(1+d*k),cy+(p[1]-cy)*(1+d*k)]));
+    const c=Math.cos(d*k),s=Math.sin(d*k);T.push(q=>q.map(p=>[cx+(p[0]-cx)*c-(p[1]-cy)*s,cy+(p[0]-cx)*s+(p[1]-cy)*c]));
+    for(let i=0;i<4;i++)T.push(q=>{const a=q[i],e=q[(i+1)%4],ex=e[0]-a[0],ey=e[1]-a[1],el=Math.hypot(ex,ey)||1,o=q.map(p=>p.slice());for(const j of [i,(i+1)%4]){o[j][0]+=ey/el*d*st;o[j][1]-=ex/el*d*st}return o});
+    for(let i=0;i<4;i++)for(let a=0;a<2;a++)T.push(q=>{const o=q.map(p=>p.slice());o[i][a]+=d*st;return o})}
+   for(const m of T){const q=m(Q),v=f(q);if(v>b+1e-5){b=v;Q=q;go=true}}}}
+  return {Q,j:b}}
+ // G: grey photo {g,w,h}; seeds: outlines worth trying. Returns corners TL,TR,BR,BL of the upright cart in G's pixels and the correlation.
+ function find(G,seeds=[]){const L=levels(G),C=[],W=G.w,H=G.h;
+  for(let s=Math.min(W,H)*.35;s<=Math.max(W,H)*1.3;s*=1.09){const l=L.reduce((b,x)=>Math.abs(Math.log(s*x.s/56))<Math.abs(Math.log(s*b.s/56))?x:b),st=s*.055;
+   for(let q=0;q<4;q++)for(const da of [-12,-6,0,6,12]){const a=(q*90+da)*Math.PI/180,c=Math.cos(a),n=Math.sin(a);
+    for(let cy=H*.5%st;cy<H;cy+=st){if(Math.abs(cy-H/2)>H*.5-s*.22)continue;for(let cx=W*.5%st;cx<W;cx+=st){if(Math.abs(cx-W/2)>W*.5-s*.22)continue;
+     const M=[c*s*l.s,-n*s*R*l.s,0,n*s*l.s,c*s*R*l.s,0,0,0];M[2]=cx*l.s-(M[0]+M[1])/2;M[5]=cy*l.s-(M[3]+M[4])/2;
+     const v0=ncc(l,M,110);if(v0<.12)continue;const v=ncc(l,M,420);C.push([v,cx,cy,s,a])}}}}
+  C.sort((a,b)=>b[0]-a[0]);const top=[];for(const c of C){if(top.every(t=>Math.hypot(t[1]-c[1],t[2]-c[2])>.12*c[3]||Math.abs(Math.log(t[3]/c[3]))>.12||Math.abs(Math.cos(t[4]-c[4])-1)>.1))top.push(c);if(top.length>=14)break}
+  let S=top.map(([v,cx,cy,s,a])=>{const c=Math.cos(a),n=Math.sin(a);return U.map(([X,Y])=>{X=(X-.5)*s;Y=(Y-.5)*s*R;return [cx+c*X-n*Y,cy+n*X+c*Y]})});
+  for(const q of seeds)for(let r=0;r<4;r++)S.push([0,1,2,3].map(i=>q[(i+r)%4].slice()));
+  let R1=S.map(q=>climb(L,q,60,700,[.05,.025]));R1.sort((a,b)=>b.j-a.j);R1=R1.slice(0,4).map(r=>climb(L,r.Q,90,1800,[.03,.015,.008]));R1.sort((a,b)=>b.j-a.j);
+  R1=R1.slice(0,2).map(r=>climb(L,r.Q,160,5000,[.012,.006,.003]));R1.sort((a,b)=>b.j-a.j);const r=R1[0];r.j=score(L,r.Q);return r}
+ return {find,levels,score,climb}}
+// Both finders together. The shell matcher (~1 s) goes first: when at least two corners of its cart lie past the photo's edges, that is the answer.
+// Otherwise the outline detector runs too (more exact when the whole cart shows) and the shell picture judges which outline is right.
+function detectCart(DET,SH,img){const iw=img.width,ih=img.height,d=img.data,s=Math.min(1,700/Math.max(iw,ih)),W=Math.round(iw*s),H=Math.round(ih*s),g=new Float32Array(W*H),c=new Float32Array(W*H);
+ for(let y=0;y<ih;y++){const yy=Math.min(H-1,(y*s)|0)*W;for(let x=0;x<iw;x++){const i=(y*iw+x)*4,j=yy+Math.min(W-1,(x*s)|0);g[j]+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;c[j]++}}for(let i=0;i<g.length;i++)g[i]/=c[i]||1;
+ const G={g,w:W,h:H};let a=null;try{a=SH.find(G)}catch(e){}
+ const res=(Q,j)=>({cornersPx:Q,status:j>=.5?'detected':j>=.38?'uncertain':'not_found',match:j}),up=a&&a.Q.map(p=>[p[0]*iw/W,p[1]*ih/H]);
+ if(a&&a.j>=.6&&a.Q.filter(p=>p[0]<0||p[1]<0||p[0]>W||p[1]>H).length>1)return res(up,a.j);
+ const r=DET.detectCartridge(img,{});if(!r||!r.cornersPx)return a?res(up,a.j):r;
+ const jo=SH.score(SH.levels(G),r.cornersPx.map(p=>[p[0]*W/iw,p[1]*H/ih]));if(a&&a.j>=.5&&a.j>jo+.1)return res(up,a.j);
+ return jo>=.38||r.status==='not_found'?res(r.cornersPx,jo):r}
 // CART FIT END
 
 const $=id=>document.getElementById(id);
@@ -1411,10 +1467,10 @@ $('file').addEventListener('change',onPick);
 let detW=null,detJob=0;
 function detWorker(){if(detW!==null)return detW;try{
  const core=[boxBlur,otsu,morph,largest,hull,area4,order,refine,detectCore,homog,warp].map(f=>f.toString()).join('\n');
- const js=`${core}\nconst CART_REF=${JSON.stringify(CART_REF)};\n${makeFit.toString()}\n${makeDetector.toString()}\nconst DET=makeDetector();
-onmessage=e=>{let r=null;try{r=DET.detectCartridge(e.data.img,{})}catch(x){}postMessage({id:e.data.id,r})}`;
+ const js=`${core}\nconst CART_REF=${JSON.stringify(CART_REF)};\n${makeFit.toString()}\n${makeDetector.toString()}\n${makeShell.toString()}\n${detectCart.toString()}\nconst DET=makeDetector(),SH=makeShell(${JSON.stringify(DMG_SHELL)},homog);
+onmessage=e=>{let r=null;try{r=detectCart(DET,SH,e.data.img)}catch(x){}postMessage({id:e.data.id,r})}`;
  detW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})))}catch(e){detW=false}return detW}
-function detectHere(img){try{return (window._DET||(window._DET=makeDetector())).detectCartridge(img,{})}catch(e){return null}}
+function detectHere(img){try{return detectCart(window._DET||(window._DET=makeDetector()),window._SH||(window._SH=makeShell(DMG_SHELL,homog)),img)}catch(e){return null}}
 function runDetect(){status('Looking for the cart…');setTimeout(()=>{if(!src)return; // scanner closed meanwhile
  // instant rough outline first (quick border-colour outline), as before
  const s=Math.min(1,MAXDET/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
@@ -1791,13 +1847,26 @@ function showZoom(z){const el=$('zm'),c=$('zmC');if(!z){el.classList.add('e');re
  const t=document.createElement('canvas');t.width=z.w;t.height=z.h;t.getContext('2d').putImageData(new ImageData(z.p,z.w,z.h),0,0);
  const d=Math.min(3,window.devicePixelRatio||1),W=Math.round(el.clientWidth*d)||z.w,H=Math.round(el.clientHeight*d)||z.h;c.width=W;c.height=H;
  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(t,0,0,W,H);el.classList.remove('e')}
+// Second look when no listed code was read: only the strip where the code is printed (left of the label art), cut from the photo itself,
+// contrast stretched, once as is and once at double size and sharpened. A listed code wins; otherwise a partial read is better than none.
+function stripRead(OCR,S,Q,r0,ar){const M=homog([[0,0],[1,0],[1,1],[0,1]],Q),at=(u,v)=>{const z=M[6]*u+M[7]*v+1;return [(M[0]*u+M[1]*v+M[2])/z,(M[3]*u+M[4]*v+M[5])/z]};
+ const q=[at(.11,.2328),at(.27,.2328),at(.27,.8966),at(.11,.8966)];let best=null;
+ for(const f of [1,2]){const w=160*f,h=770*f,px=new Uint8ClampedArray(w*h*4);warp(S.p,S.w,S.h,q,w,h,px,f===2);let g=new Float32Array(w*h);const n=new Uint32Array(256);
+  for(let i=0;i<w*h;i++){g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;n[g[i]]++}
+  let lo=0,hi=255,t=0;while(lo<255&&(t+=n[lo])<w*h*.01)lo++;t=0;while(hi>0&&(t+=n[hi])<w*h*.01)hi--;const k=255/Math.max(1,hi-lo);for(let i=0;i<w*h;i++)g[i]=Math.min(255,Math.max(0,(g[i]-lo)*k));
+  if(f===2){const K=[];let ks=0;for(let i=-6;i<=6;i++){const e=Math.exp(-i*i/9.68);K.push(e);ks+=e}const a=new Float32Array(w*h),b=new Float32Array(w*h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let i=-6;i<=6;i++)v+=K[i+6]*g[y*w+Math.min(w-1,Math.max(0,x+i))];a[y*w+x]=v/ks}
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let i=-6;i<=6;i++)v+=K[i+6]*a[Math.min(h-1,Math.max(0,y+i))*w+x];b[y*w+x]=v/ks}
+   for(let i=0;i<w*h;i++)g[i]=Math.min(255,Math.max(0,2.2*g[i]-1.2*b[i]))}
+  const r=OCR.read(Uint8Array.from(g),w,h);if(!r)continue;r.zoom=codeZoom(px,w,h,r,ar);if(!best||!!r.known>!!best.known||!!r.known===!!best.known&&r.score>best.score)best=r}
+ return best&&(best.known||!r0)?best:r0}
 function ocrWorker(){if(ocrW)return ocrW;try{
  const js=`const DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});${homog.toString()}${warp.toString()}let S=null;
 onmessage=e=>{const d=e.data;if(d.type==='codes'){OCR.setCodes(d.codes);return}
  if(d.type==='src'){S={p:new Uint8ClampedArray(d.buf),w:d.w,h:d.h};return}
  let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,d.Q,W,H,px,true);const g=new Uint8Array(W*H);
-  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,d.ar)}catch(x){}
- postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient,cands:r.cands||null,zoom:r.zoom||null}})};`+codeZoom.toString();
+  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,d.ar);if(!r||!r.known)r=stripRead(OCR,S,d.Q,r,d.ar)}catch(x){}
+ postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient,cands:r.cands||null,zoom:r.zoom||null}})};`+codeZoom.toString()+';'+stripRead.toString();
  ocrW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})));sentVer=-1}catch(e){ocrW=null}return ocrW}
 function syncCodes(){if(ocrW)ocrW.postMessage({type:'codes',codes:ALL_CODES.slice()})} // games or codes changed while the reader is already running
 function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=false;reading=true;note('Reading the code…');
