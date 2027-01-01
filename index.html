@@ -401,7 +401,8 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 #lD{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-content:start}#lD[hidden]{display:none}#lP{width:84px;height:98px;border-radius:5px;background:#5d5a63}
 .lt{display:flex;flex-direction:column;gap:5px;align-items:flex-start}#lT{border:0;background:none;padding:0;color:#e8e6ea;text-align:left;font:700 18px/1.15 Jost,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #lO{font-weight:600;font-size:12px}#lO.miss{color:#ff6fa8}#lO.own{color:var(--lcd)}#lO.q{color:#f5a623}#lZ{width:100%;height:30px;border-radius:8px;background:#26232a}
-#lQ{grid-column:1/-1;height:42px;border-radius:10px;border:1px solid #3a3640;background:var(--bg);color:#e8e6ea;padding:0 12px;font:400 16px Inter,system-ui,sans-serif}
+.lr{grid-column:1/-1;display:grid}#lC{width:100%;height:42px;border-radius:10px;border:1px solid #3a3640;background:var(--bg);color:#e8e6ea;padding:0 12px;font:400 16px Inter,system-ui,sans-serif}
+#lC.dmg{font:600 17px ui-monospace,Menlo,monospace}#lC.bad{border-color:#d0453a;box-shadow:0 0 0 1px #d0453a}#lG small{font:600 12px ui-monospace,Menlo,monospace;color:#a9a4b0;margin-left:8px}
 #lG{grid-column:1/-1;display:flex;flex-direction:column;gap:4px}#lG button{min-height:38px;border:0;border-radius:9px;background:#2a2730;color:#e8e6ea;padding:4px 12px;text-align:left;font:600 14px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lSeg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#lSeg button{height:44px}
 </style>
@@ -525,7 +526,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     <div class="lw"><canvas id="lv" role="img" aria-label="Lot photo with each cart marked"></canvas><div class="empty" id="lE"><label class="btn lcd" for="lF">Choose a lot photo</label><p>Labels up · sharp · full size</p></div></div></div>
   <div class="card grow"><div class="lh"><button class="back" id="lB" aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button><span id="lS"></span></div>
     <div id="lL"></div>
-    <div id="lD" hidden><canvas id="lP" width="288" height="336"></canvas><div class="lt"><button id="lT"></button><span id="lO"></span><canvas id="lZ"></canvas></div><input id="lQ" aria-label="Title or code" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><div id="lG"></div></div></div>
+    <div id="lD" hidden><canvas id="lP" width="288" height="336"></canvas><div class="lt"><button id="lT"></button><span id="lO"></span><canvas id="lZ"></canvas></div><div class="lr"><input id="lC" placeholder="Type the title or DMG code" aria-label="Title or label code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div><div id="lG"></div></div></div>
   <div class="seg" id="lSeg"><button data-l="miss">Missing <span></span></button><button data-l="own">Owned <span></span></button><button data-l="q">Unread <span></span></button></div>
   <input type="file" id="lF" accept="image/*">
 </div>
@@ -1759,8 +1760,8 @@ const FLAG=(on,dim)=>`<span class="flag${on?' on':''}${dim?' dim':''}" aria-hidd
 // Matches for a partial or unknown code: codes from the list that fit every sure character (? = any), ordered by how well
 // the reader's character scores fit them; then the reader's other close candidates (a sure character may be misread, e.g. O/0, 8/B).
 let lastCands=null,lastCandsFor='';
-function suggest(v){if(BY_CODE.has(v)||!/^DMG-[A-Z0-9?]{2,4}-[A-Z?]{3}$/.test(v))return [];
- const re=new RegExp('^'+v.replace(/\?/g,'[A-Z0-9]')+'$'),m=ALL_CODES.filter(c=>re.test(c)),rk=v===lastCandsFor&&lastCands||[],S=new Map(rk.map(x=>[x.c,x.s]));
+function suggest(v,cands=lastCands,of=lastCandsFor){if(BY_CODE.has(v)||!/^DMG-[A-Z0-9?]{2,4}-[A-Z?]{3}$/.test(v))return [];
+ const re=new RegExp('^'+v.replace(/\?/g,'[A-Z0-9]')+'$'),m=ALL_CODES.filter(c=>re.test(c)),rk=v===of&&cands||[],S=new Map(rk.map(x=>[x.c,x.s]));
  if(!rk.length)return v.includes('?')&&m.length<=SUGG_MAX?m:[];
  const out=rk.map(x=>x.c);for(const c of m)if(!out.includes(c)&&m.length<=SUGG_MAX)out.push(c);return out.slice(0,SUGG_MAX)}
 function showGame(v){const box=$('game'),sg=$('sugg');sg.hidden=true;sg.innerHTML='';
@@ -1792,7 +1793,7 @@ function codeChanged(){saveState('');ownAsk=jsonAsk=null;const raw=$('code').val
  $('saveMsg').textContent=dl?fileName():'Saving unavailable here'}
 // Typing: the field starts with DMG- (always on the label); the second dash goes in by itself once the list says the ID part is complete
 // (every code starting with what was typed has its dash there), or after 4 ID characters (IDs are 2–4 long). Deleting never re-adds it.
-function fmtCode(e){const el=$('code'),del=e&&/^delete/.test(e.inputType||''),end=el.value.length-(el.selectionEnd??el.value.length);
+function fmtCode(e,el=$('code')){const del=e&&/^delete/.test(e.inputType||''),end=el.value.length-(el.selectionEnd??el.value.length);
  let v=el.value.toUpperCase().replace(/[^A-Z0-9?-]/g,'');
  if(del&&'DMG-'.startsWith(v))v='';
  else if(v){v=v.startsWith('DMG')?v.slice(3):v;v=v.replace(/^-+/,'');if(v.startsWith('DMG'))v=v.slice(3).replace(/^-+/,''); // DMG typed again by habit
@@ -2119,8 +2120,8 @@ function lotFail(t){LT.busy=t;drawLot()}
 function lotGot(e){const d=e.data;if(d.job!==LT.job||!LT.src)return;if(d.err)return lotFail('This needs iOS 16.4 or newer');
  if(d.q){const k=LT.src.k;LT.c=d.q.map(q=>({q:q.map(p=>[p[0]*k,p[1]*k]),k:'',code:'',s:[]}));LT.busy=d.end?LT.c.length?'':'No carts found':`Finding carts… ${LT.c.length}`;
   if(d.end){for(const c of LT.c)c.pic=lotPic(c);lotNext(0);lotNext(1)}return drawLot()}
- const c=LT.c[d.i],r=d.r;if(!c.hand&&r){c.code=r.code;if(r.known)c.k=r.code;else{const seen=new Set();c.s=(r.cands||[]).map(x=>x.c).filter(x=>{const g=gameIndex(x);return g!==undefined&&!seen.has(g)&&seen.add(g)}).slice(0,2)}}
- c.z=r&&r.zoom;c.done=1;lotNext(LT.w.indexOf(e.target));drawLot();if(LT.sel===d.i)lotDetail()}
+ const c=LT.c[d.i],r=d.r;if(!c.hand&&r){c.code=r.code;if(r.known)c.k=r.code;else{const seen=new Set();c.cands=r.cands;c.rd=r.code;c.s=(r.cands||[]).map(x=>x.c).filter(x=>{const g=gameIndex(x);return g!==undefined&&!seen.has(g)&&seen.add(g)}).slice(0,2)}}
+ c.z=r&&r.zoom;c.done=1;lotNext(LT.w.indexOf(e.target));drawLot();if(LT.sel===d.i){if(c.hand)lotZoom(c);else lotDetail()}}
 function lotCut(c){const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]),x=Math.max(0,Math.floor(Math.min(...xs))-4),y=Math.max(0,Math.floor(Math.min(...ys))-4),s=LT.src.c,
   m=s.getContext('2d',{willReadFrequently:true}).getImageData(x,y,Math.min(s.width,Math.ceil(Math.max(...xs))+4)-x,Math.min(s.height,Math.ceil(Math.max(...ys))+4)-y);return {m,Q:c.q.map(p=>[p[0]-x,p[1]-y])}}
 function lotNext(w){const i=LT.c.findIndex(c=>!c.sent);if(i<0)return;LT.c[i].sent=1;const {m,Q}=lotCut(LT.c[i]);LT.w[w].postMessage({job:LT.job,i,S:{p:m.data,w:m.width,h:m.height},Q,ar:6},[m.data.buffer])}
@@ -2150,23 +2151,41 @@ function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v
  const up=e=>{if(!P.delete(e.pointerId)||e.type==='pointercancel'||P.size||multi||mv>6||!LT.src)return;const b=pt(e),x=(b[0]-LT.V.x)/LT.V.s,y=(b[1]-LT.V.y)/LT.V.s,
    i=LT.c.findIndex(c=>c.q.every((a,n)=>{const d=c.q[(n+1)%4];return (d[0]-a[0])*(y-a[1])-(d[1]-a[1])*(x-a[0])>0}));lotPick(i!==LT.sel?i:-1)};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up)}
 // List and one cart
-function lotPick(i){LT.sel=i;if(i<0)lotFit();else{const q=LT.c[i].q,xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);lotBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),22)}drawLot();if(i>=0)lotDetail()}
+function lotPick(i){const o=LT.c[LT.sel];if(o&&!o.k&&o.was)Object.assign(o,o.was);if(o)o.was=null; // left with an unfinished code: the earlier result stays
+ LT.sel=i;if(i<0)lotFit();else{const q=LT.c[i].q,xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);lotBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),22)}drawLot();if(i>=0)lotDetail()}
 function drawLot(){if(cur!=='lt')return;lotPaint();const S=LT.c.map(lotSt),n=s=>S.filter(x=>x===s).length,wait=n(''),sel=LT.sel>=0;$('lE').hidden=!!LT.src||/^Finding/.test(LT.busy);
  $('lS').textContent=LT.busy||(!LT.src?'':wait?`Reading ${S.length-wait} / ${S.length}`:`${S.length} cart${S.length===1?'':'s'}`);
  for(const b of $('lSeg').children){b.lastElementChild.textContent=LT.src?n(b.dataset.l):'';b.classList.toggle('on',b.dataset.l===LT.tab)}$('lL').hidden=sel;$('lD').hidden=!sel;if(sel)return;
- const L=$('lL'),y=L.scrollTop;L.innerHTML=LT.c.map((c,i)=>{if(S[i]!==LT.tab)return '';const g=lotG(c),m=gameIndex(c.s[0]||'');return `<button class="li" data-i="${i}"><canvas width="108" height="123"></canvas><span><b>${esc(g!==undefined?GAMES[g][0]:m!==undefined?GAMES[m][0]+'?':'Not read')}</b><small>${esc(c.code||'Tap to pick the game')}</small></span></button>`}).join('')
+ const L=$('lL'),y=L.scrollTop;L.innerHTML=LT.c.map((c,i)=>{if(S[i]!==LT.tab)return '';const g=lotG(c),m=gameIndex(c.s[0]||'');return `<button class="li" data-i="${i}"><canvas width="108" height="123"></canvas><span><b>${esc(g!==undefined?GAMES[g][0]:m!==undefined?GAMES[m][0]+'?':'Not read')}</b><small>${esc(c.code||(g!==undefined?'Picked by title':'Tap to pick the game'))}</small></span></button>`}).join('')
   ||(LT.src&&!LT.busy&&!wait?`<p class="hhn">${{miss:'Nothing missing in this lot',own:'No owned games in this lot',q:'Every cart was read'}[LT.tab]}</p>`:'');
  for(const b of L.querySelectorAll('.li'))lotPut(b.firstElementChild,LT.c[b.dataset.i].pic);L.scrollTop=y}
 function lotPut(k,p){const g=k.getContext('2d');g.imageSmoothingQuality='high';if(p)g.drawImage(p,0,0,k.width,k.height)}
-function lotDetail(){const c=LT.c[LT.sel],s=lotSt(c),g=lotG(c),z=$('lZ');lotPut($('lP'),c.pic);$('lT').textContent=g!==undefined?GAMES[g][0]+' ›':'Which game is this?';$('lO').className=s;
- $('lO').textContent=[{miss:'Missing',own:'Owned',q:'Unread'}[s]||'Reading…',c.code].filter(Boolean).join(' · ');z.style.visibility=c.z?'':'hidden';
- if(c.z){const t=document.createElement('canvas'),x=z.getContext('2d');t.width=c.z.w;t.height=c.z.h;t.getContext('2d').putImageData(new ImageData(c.z.p,c.z.w,c.z.h),0,0);z.width=z.clientWidth*3;z.height=z.clientHeight*3;const k=Math.min(z.width/t.width,z.height/t.height);x.imageSmoothingQuality='high';x.drawImage(t,(z.width-t.width*k)/2,(z.height-t.height*k)/2,t.width*k,t.height*k)}
- $('lQ').value='';$('lQ').placeholder=g!==undefined?'Wrong? Type title or code':'Type title or code';lotOffer(g!==undefined?[]:c.s.map(gameIndex))}
-function lotOffer(l){$('lG').innerHTML=l.map(g=>`<button data-g="${g}">${esc(GAMES[g][0])}</button>`).join('')}
+function lotHead(c){const s=lotSt(c),g=lotG(c);$('lT').textContent=g!==undefined?GAMES[g][0]+' ›':CODE_RE.test(c.code)?'Not in your list':'Which game is this?';$('lO').className=s;$('lO').textContent={miss:'Missing',own:'Owned',q:'Unread'}[s]||'Reading…'}
+// Label image: the code as the reader found it; otherwise (not found, still reading) the part of the label where the code is always printed (left edge, upper half), turned flat.
+function lotStrip(c){if(c.strip)return c.strip;const {m,Q}=lotCut(c),at=inCart(Q),[a,b,s,e]=LSTRIP,w=900,h=126,p=new Uint8ClampedArray(w*h*4);warp(m.data,m.width,m.height,[at(b,s),at(b,e),at(a,e),at(a,s)],w,h,p);return c.strip={w,h,p}}
+const LSTRIP=[.143,.199,.25,.585];
+function lotZoom(c){const z=$('lZ'),s=c.z||lotStrip(c),t=document.createElement('canvas'),x=z.getContext('2d');t.width=s.w;t.height=s.h;t.getContext('2d').putImageData(new ImageData(s.p,s.w,s.h),0,0);
+ z.width=z.clientWidth*3;z.height=z.clientHeight*3;const k=Math.min(z.width/t.width,z.height/t.height);x.imageSmoothingQuality='high';x.drawImage(t,(z.width-t.width*k)/2,(z.height-t.height*k)/2,t.width*k,t.height*k)}
+function lotDetail(){const c=LT.c[LT.sel];lotPut($('lP'),c.pic);lotHead(c);lotZoom(c);$('lC').value=c.code;lotType()}
+const lotIsCode=()=>/^DMG/i.test($('lC').value);
+function lotType(){const el=$('lC'),code=lotIsCode();el.classList.toggle('dmg',code);if(code)return lotCode();el.classList.remove('bad');lotTitle()}
+// One field: a title, until it starts with DMG; from then on a code. Same typing as the scanner (fmtCode: capitals, DMG- in front, second dash by itself) and the same matches for ? codes (suggest).
+// While a code is being typed, the codes in the list that start like it are offered too: up to 3 codes, or one row per game when more fit.
+function lotCode(){const c=LT.c[LT.sel],v=$('lC').value,r=v.slice(4);$('lC').classList.toggle('bad',!!r&&!CODE_RE.test(v));let l=suggest(v,c.cands,c.rd).map(x=>[x,x]);
+ if(!l.length&&r&&!v.includes('?')&&!BY_CODE.has(v)){const m=ALL_CODES.filter(x=>x.startsWith(v));if(m.length<=SUGG_MAX)l=m.map(x=>[x,x]);
+  else{const seen=new Set();for(const x of m){const g=gameIndex(x);if(!seen.has(g)){seen.add(g);l.push([x,x.slice(0,x.lastIndexOf('-'))])}if(l.length===SUGG_MAX)break}}}
+ lotOffer(l)}
+function lotOffer(l){$('lG').innerHTML=l.map(([c,t])=>`<button data-c="${esc(c)}" data-t="${esc(t)}">${esc(GAMES[gameIndex(c)][0])}<small>${esc(t)}</small></button>`).join('');const d=$('lD'),r=d.querySelector('.lr');d.scrollTop=l.length&&d.scrollHeight>d.clientHeight?r.offsetTop-d.firstElementChild.offsetTop:0} // small phone: field and matches in view
+function lotSet(k,code){const c=LT.c[LT.sel];if(!c.was)c.was={k:c.k,code:c.code};c.k=k;c.code=code;c.hand=c.done=1;lotHead(c);drawLot()}
 $('lL').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)lotPick(+b.dataset.i)});
-$('lG').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const c=LT.c[LT.sel],g=+b.dataset.g;if(lotG(c)!==g){if(gameIndex(c.code)!==g)c.code='';c.k=c.code||GAMES[g][1][0];c.hand=c.done=1}LT.tab=lotSt(c);$('lQ').blur();lotPick(-1)});
-$('lQ').addEventListener('input',()=>{const f=t=>fold(t).replace(/[^a-z0-9]/g,''),q=f($('lQ').value),l=[];if(q.length<2)return lotOffer([]);
- GAMES.forEach((g,i)=>{const t=f(g[0]),c=g[1].some(x=>f(x).startsWith(q)||f(x.slice(4)).startsWith(q));if(c||t.includes(q)||(DMG_ALT[g[1][0].split('-')[1]]||[]).some(a=>f(a).includes(q)))l.push([c||t.startsWith(q)?0:1,i])});lotOffer(l.sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1]))});
+$('lG').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const {c,t}=b.dataset;$('lC').value=t;$('lC').classList.add('dmg');$('lC').classList.remove('bad');document.activeElement.blur();lotSet(c,t);lotOffer([])});
+$('lC').addEventListener('input',e=>{const el=$('lC');if(lotIsCode()||el.classList.contains('dmg')&&/^delete/.test(e.inputType||'')){fmtCode(e,el);const v=el.value,c=v==='DMG-'?'':v;if(v)lotSet(gameIndex(c)!==undefined?c:'',c)}lotType()});
+$('lC').addEventListener('focus',()=>{const el=$('lC');if(BY_CODE.has(el.value))setTimeout(()=>{try{el.select()}catch(x){}},0)}); // a complete code is selected: typing replaces it
+$('lC').addEventListener('blur',()=>{if($('lC').value==='DMG-'){$('lC').value='';lotType()}});$('lC').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+// Title: names and alternative names; an exact game ID (TR) is offered too
+function lotTitle(){const f=t=>fold(t).replace(/[^a-z0-9]/g,''),q=f($('lC').value),l=[];if(q.length<2){const c=LT.c[LT.sel];return lotOffer(c.k?[]:suggest(c.code,c.cands,c.rd).map(x=>[x,x]))}
+ GAMES.forEach((g,i)=>{const t=f(g[0]),id=g[1].find(x=>f(x.split('-')[1])===q);if(id||t.includes(q)||(DMG_ALT[g[1][0].split('-')[1]]||[]).some(a=>f(a).includes(q)))l.push([t.startsWith(q)?0:id?1:2,id||g[1][0]])});
+ lotOffer(l.sort((a,b)=>a[0]-b[0]).slice(0,SUGG_MAX).map(x=>[x[1],x[1].slice(0,x[1].lastIndexOf('-'))]))}
 $('lT').addEventListener('click',()=>{const c=LT.c[LT.sel],g=lotG(c);if(g===undefined)return;gIdx=g;gSel=GAMES[g][1].includes(c.code)?c.code:pickSel(g);go('gv')}); // back returns here, same cart
 $('lB').addEventListener('click',()=>LT.sel>=0?lotPick(-1):back());
 $('lSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;LT.tab=b.dataset.l;$('lL').scrollTop=0;if(LT.sel>=0)lotPick(-1);else drawLot()});
