@@ -1366,7 +1366,7 @@ function makeShell(REF,homog){
  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const u=(x+.5)/w,v=(y+.5)/h;if(u>.225&&u<.78&&v>.315&&v<.845)continue;if(u>.89&&v<.06)continue;P.push([u,v,A[y*w+x]])}
  // fixed pseudo-random order, so any first part of the list is an even sample
  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=P.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[P[i],P[j]]=[P[j],P[i]]}
- const N=P.length,PU=Float32Array.from(P,p=>p[0]),PV=Float32Array.from(P,p=>p[1]),PA=Float32Array.from(P,p=>p[2]),R=1.139;
+ const N=P.length,XU=Float32Array.from(P,p=>p[0]),XV=Float32Array.from(P,p=>p[1]),XA=Float32Array.from(P,p=>p[2]),R=1.139,HMIN=.2,TOPN=14,T=P.filter(p=>p[1]<.25),TU=Float32Array.from(T,p=>p[0]),TV=Float32Array.from(T,p=>p[1]),TA=Float32Array.from(T,p=>p[2]);
  function lev(g,W,H){const b=new Float32Array(W*H),m=new Float32Array(W*H);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<H){s+=g[Y*W+X];n++}}b[y*W+x]=s/n}
   const q=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,gx=(b[i-W+1]+2*b[i+1]+b[i+W+1]-b[i-W-1]-2*b[i-1]-b[i+W-1])/8,gy=(b[i+W-1]+2*b[i+W]+b[i+W+1]-b[i-W-1]-2*b[i-W]-b[i-W+1])/8;m[i]=Math.hypot(gx,gy);if((i%5)===0)q.push(m[i])}
@@ -1374,15 +1374,18 @@ function makeShell(REF,homog){
  function area(g,W,H,s){const w2=Math.max(8,Math.round(W*s)),h2=Math.max(8,Math.round(H*s)),o=new Float32Array(w2*h2),c=new Float32Array(w2*h2);
   for(let y=0;y<H;y++){const yy=Math.min(h2-1,(y*h2/H)|0)*w2;for(let x=0;x<W;x++){const j=yy+Math.min(w2-1,(x*w2/W)|0);o[j]+=g[y*W+x];c[j]++}}for(let i=0;i<o.length;i++)o[i]/=c[i]||1;return {g:o,W:w2,H:h2}}
  // correlation of the shell picture with the photo under homography M (unit square -> level px), over the points inside the photo
- function ncc(l,M,n){const m=l.m,W=l.W,H=l.H;let c=0,sa=0,sb=0,aa=0,bb=0,ab=0;
+ function ncc(l,M,n,PU=XU,PV=XV,PA=XA,mn=.6,pen=.12){const m=l.m,W=l.W,H=l.H;let c=0,sa=0,sb=0,aa=0,bb=0,ab=0;
   for(let i=0;i<n;i++){const u=PU[i],v=PV[i],z=M[6]*u+M[7]*v+1,x=(M[0]*u+M[1]*v+M[2])/z-.5,y=(M[3]*u+M[4]*v+M[5])/z-.5;if(!(x>=1&&y>=1&&x<W-2&&y<H-2))continue;
    const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,k=y0*W+x0,b=(m[k]*(1-fx)+m[k+1]*fx)*(1-fy)+(m[k+W]*(1-fx)+m[k+W+1]*fx)*fy,a=PA[i];c++;sa+=a;sb+=b;aa+=a*a;bb+=b*b;ab+=a*b}
-  const f=c/n;if(f<.6)return -1;const va=aa-sa*sa/c,vb=bb-sb*sb/c;if(vb<1e-6)return -1;return (ab-sa*sb/c)/Math.sqrt(va*vb)-.12*(1-f)}
+  const f=c/n;if(f<mn)return -1;const va=aa-sa*sa/c,vb=bb-sb*sb/c;if(vb<1e-6)return -1;return (ab-sa*sb/c)/Math.sqrt(va*vb)-pen*(1-f)}
  const U=[[0,0],[1,0],[1,1],[0,1]],hq=(Q,k)=>homog(U,Q.map(p=>[p[0]*k,p[1]*k]));
  function levels(G){const md=Math.max(G.w,G.h),L=[];for(let s=Math.min(1,700/md);md*s>90;s/=1.3){const a=area(G.g,G.w,G.h,s),l=lev(a.g,a.W,a.H);l.s=a.W/G.w;L.push(l)}return L}
  const wid=Q=>(Math.hypot(Q[1][0]-Q[0][0],Q[1][1]-Q[0][1])+Math.hypot(Q[2][0]-Q[3][0],Q[2][1]-Q[3][1]))/2;
  const pick=(L,Q,t)=>{const w=wid(Q);let b=L[0],e=9;for(const l of L){const d=Math.abs(Math.log(w*l.s/t));if(d<e){e=d;b=l}}return b};
  const score=(L,Q,t=160,n=N)=>{const l=pick(L,Q,t);return ncc(l,hq(Q,l.s),Math.min(n,N))};
+ // the banner and ridges alone: without them it isn't a cart (a cart's own outline can pass for the label frame)
+ const head=(L,Q)=>{const l=pick(L,Q,120);return ncc(l,hq(Q,l.s),TU.length,TU,TV,TA,.35,0)};
+ const judge=(L,r)=>(r.v=r.j-Math.max(0,HMIN-head(L,r.Q)),r);
  function okQ(Q){let g=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],c=Q[(i+2)%4],x=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(!(x>0))return false}
   const d=(i,j)=>Math.hypot(Q[i][0]-Q[j][0],Q[i][1]-Q[j][1]),t=d(0,1),b=d(3,2),l=d(0,3),r=d(1,2);if(Math.max(t,b)/Math.min(t,b)>1.6||Math.max(l,r)/Math.min(l,r)>1.6)return false;const a=(l+r)/(t+b);return a>.75&&a<1.6}
  function climb(L,Q,t,n,steps){let b=score(L,Q,t,n);const l=pick(L,Q,t),f=q=>okQ(q)?ncc(l,hq(q,l.s),Math.min(n,N)):-1;b=f(Q);
@@ -1400,19 +1403,21 @@ function makeShell(REF,homog){
     for(let cy=H*.5%st;cy<H;cy+=st){if(Math.abs(cy-H/2)>H*.5-s*.22)continue;for(let cx=W*.5%st;cx<W;cx+=st){if(Math.abs(cx-W/2)>W*.5-s*.22)continue;
      const M=[c*s*l.s,-n*s*R*l.s,0,n*s*l.s,c*s*R*l.s,0,0,0];M[2]=cx*l.s-(M[0]+M[1])/2;M[5]=cy*l.s-(M[3]+M[4])/2;
      const v0=ncc(l,M,110);if(v0<.12)continue;const v=ncc(l,M,420);C.push([v,cx,cy,s,a])}}}}
-  C.sort((a,b)=>b[0]-a[0]);const top=[];for(const c of C){if(top.every(t=>Math.hypot(t[1]-c[1],t[2]-c[2])>.12*c[3]||Math.abs(Math.log(t[3]/c[3]))>.12||Math.abs(Math.cos(t[4]-c[4])-1)>.1))top.push(c);if(top.length>=14)break}
+  C.sort((a,b)=>b[0]-a[0]);const top=[];for(const c of C){if(top.every(t=>Math.hypot(t[1]-c[1],t[2]-c[2])>.12*c[3]||Math.abs(Math.log(t[3]/c[3]))>.12||Math.abs(Math.cos(t[4]-c[4])-1)>.1))top.push(c);if(top.length>=TOPN)break}
   let S=top.map(([v,cx,cy,s,a])=>{const c=Math.cos(a),n=Math.sin(a);return U.map(([X,Y])=>{X=(X-.5)*s;Y=(Y-.5)*s*R;return [cx+c*X-n*Y,cy+n*X+c*Y]})});
+  // photos taken at an angle: the same places with the top or the bottom narrower
+  for(const q of S.slice(0,5))for(const k of [.07,-.07]){const m=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],t=Math.max(0,k),b=Math.max(0,-k);S.push([m(q[0],q[1],t),m(q[1],q[0],t),m(q[2],q[3],b),m(q[3],q[2],b)])}
   for(const q of seeds)for(let r=0;r<4;r++)S.push([0,1,2,3].map(i=>q[(i+r)%4].slice()));
-  let R1=S.map(q=>climb(L,q,60,700,[.05,.025]));R1.sort((a,b)=>b.j-a.j);R1=R1.slice(0,4).map(r=>climb(L,r.Q,90,1800,[.03,.015,.008]));R1.sort((a,b)=>b.j-a.j);
-  R1=R1.slice(0,2).map(r=>climb(L,r.Q,160,5000,[.012,.006,.003]));R1.sort((a,b)=>b.j-a.j);const r=R1[0];r.j=score(L,r.Q);return r}
- return {find,levels,score,climb}}
-// Both finders together. The shell matcher (~1 s) goes first: when at least two corners of its cart lie past the photo's edges, that is the answer.
+  let R1=S.map(q=>judge(L,climb(L,q,60,700,[.05,.025])));R1.sort((a,b)=>b.v-a.v);R1=R1.slice(0,4).map(r=>judge(L,climb(L,r.Q,90,1800,[.03,.015,.008])));R1.sort((a,b)=>b.v-a.v);
+  R1=R1.slice(0,2).map(r=>judge(L,climb(L,r.Q,160,5000,[.012,.006,.003])));R1.sort((a,b)=>b.v-a.v);const r=R1[0];r.j=score(L,r.Q);r.h=head(L,r.Q);judge(L,r);r.j=r.v;return r}
+ return {find,levels,score,climb,head}}
+// Both finders together. The shell matcher (~1 s) goes first: when its banner is clearly there and at least two corners of its cart lie past the photo's edges, that is the answer.
 // Otherwise the outline detector runs too (more exact when the whole cart shows) and the shell picture judges which outline is right.
 function detectCart(DET,SH,img){const iw=img.width,ih=img.height,d=img.data,s=Math.min(1,700/Math.max(iw,ih)),W=Math.round(iw*s),H=Math.round(ih*s),g=new Float32Array(W*H),c=new Float32Array(W*H);
  for(let y=0;y<ih;y++){const yy=Math.min(H-1,(y*s)|0)*W;for(let x=0;x<iw;x++){const i=(y*iw+x)*4,j=yy+Math.min(W-1,(x*s)|0);g[j]+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;c[j]++}}for(let i=0;i<g.length;i++)g[i]/=c[i]||1;
  const G={g,w:W,h:H};let a=null;try{a=SH.find(G)}catch(e){}
  const res=(Q,j)=>({cornersPx:Q,status:j>=.5?'detected':j>=.38?'uncertain':'not_found',match:j}),up=a&&a.Q.map(p=>[p[0]*iw/W,p[1]*ih/H]);
- if(a&&a.j>=.6&&a.Q.filter(p=>p[0]<0||p[1]<0||p[0]>W||p[1]>H).length>1)return res(up,a.j);
+ if(a&&a.j>=.6&&a.h>=.3&&a.Q.filter(p=>p[0]<0||p[1]<0||p[0]>W||p[1]>H).length>1)return res(up,a.j);
  const r=DET.detectCartridge(img,{});if(!r||!r.cornersPx)return a?res(up,a.j):r;
  const jo=SH.score(SH.levels(G),r.cornersPx.map(p=>[p[0]*W/iw,p[1]*H/ih]));if(a&&a.j>=.5&&a.j>jo+.1)return res(up,a.j);
  return jo>=.38||r.status==='not_found'?res(r.cornersPx,jo):r}
