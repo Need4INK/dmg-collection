@@ -28,6 +28,7 @@ function makeFinder(wasm,bin,SH,homogFn){
   for(let n=0;n<250;n++){const s=new Set();while(s.size<4)s.add(I[rnd(I.length)]);const a=[...s],k=a.map(i=>K[i]);let x0=9,x1=-9,y0=9,y1=-9;for(const p of k){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}if((x1-x0)*(y1-y0)<.12)continue;const r=test(hom(k,a.map(i=>P[i])));if(r&&r.s>best.s)best=r}
   for(let n=0;n<3&&best.H;n++){const a=I.filter(i=>best.g[i]),r=test(hom(a.map(i=>K[i]),a.map(i=>P[i]),a.map(i=>C[i])));if(!r||r.g.filter(Boolean).length<5||r.s<best.s-.3)break;best=r}return best}
  const sq=(x,y,l,r=0)=>{const b=[[x,y],[x+l,y],[x+l,y+l],[x,y+l]];return hom(U.map(p=>[p[0]*S,p[1]*S]).map(p=>[p[0]/S,p[1]/S]),U.map((_,i)=>b[(i+r)%4]))},un=H=>[H[0]/S,H[1]/S,H[2],H[3]/S,H[4]/S,H[5],H[6]/S,H[7]/S,H[8]];
+ makeFinder.parts={look,frame,sq,un,quad,hom,ap,EDGE}; // for findLot in index.html
  return function find(img){const w=img.width,h=img.height,L=Math.max(w,h),cx=(w-L)/2,cy=(h-L)/2;let v=null,n=0;const t=(x,y,l,r)=>{const f=frame(look(img,un(sq(x,y,l,r))),.045);n++;if(!v||f.s>v.s)v=f};t(cx,cy,L);
   if(v.s<9)for(const r of [1,2,3])t(cx,cy,L,r);if(v.s<9){for(const a of [0,.5,1])for(const b of [0,.5,1])t(cx+.4*L*a,cy+.4*L*b,.6*L);t(cx-.2*L,cy-.2*L,1.4*L)}
   if(!v.H)return null;const a=.5-.38/1.14,c=.5+.38/1.14,B=[[a,.12],[c,.12],[c,.88],[a,.88]];

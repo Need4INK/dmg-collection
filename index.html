@@ -390,6 +390,20 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 .frame{position:relative}#pad{position:absolute;inset:0;touch-action:none}#pad[hidden]{display:none}
 #pad button{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;padding:3px;border:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #pad svg{display:block;box-sizing:border-box;width:32px;height:32px;padding:8px;border-radius:50%;background:rgba(18,16,22,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}#pad button:active svg{background:rgba(171,43,100,.85)}
+/* Lot check (v175): lens with a wide window, list or one cart under it, tabs beside the + button. Pink = missing, dimmed + green tick = owned, orange ? = unread. */
+#lt .ll{flex:none;position:relative;container-type:inline-size;background:#7c7482;border-radius:10px 10px 30px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.18);height:min(calc(var(--H) * .5),420px)}
+#lt .lw{position:absolute;inset:calc(6.5cqw + 11px) 3.8% 16px;background:var(--screen);overflow:hidden;border-radius:2px 2px 16px 2px;display:grid;place-items:center}
+#lv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#lE{position:relative}
+#lt .card{padding:8px 14px 4px;gap:4px}.lh{flex:none;height:40px;display:flex;align-items:center;gap:12px;font-size:13px;color:#a9a4b0;white-space:nowrap}.lh .back{width:36px;height:36px;background:#2a2730}
+#lL,#lD{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.li{width:100%;height:52px;display:flex;align-items:center;gap:12px;background:none;border:0;border-top:1px solid #2a2730;padding:0;text-align:left;color:#e8e6ea}.li:first-child{border-top:0}
+.li canvas{flex:none;width:36px;height:41px;border-radius:3px;background:#5d5a63}.li span{flex:1;min-width:0}.li b,.li small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li b{font:600 14px/18px Inter,system-ui,sans-serif}.li small{font:400 12px/16px Inter,system-ui,sans-serif;color:#a9a4b0}
+#lD{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-content:start}#lD[hidden]{display:none}#lP{width:84px;height:98px;border-radius:5px;background:#5d5a63}
+.lt{display:flex;flex-direction:column;gap:5px;align-items:flex-start}#lT{border:0;background:none;padding:0;color:#e8e6ea;text-align:left;font:700 18px/1.15 Jost,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lO{font-weight:600;font-size:12px}#lO.miss{color:#ff6fa8}#lO.own{color:var(--lcd)}#lO.q{color:#f5a623}#lZ{width:100%;height:30px;border-radius:8px;background:#26232a}
+#lQ{grid-column:1/-1;height:42px;border-radius:10px;border:1px solid #3a3640;background:var(--bg);color:#e8e6ea;padding:0 12px;font:400 16px Inter,system-ui,sans-serif}
+#lG{grid-column:1/-1;display:flex;flex-direction:column;gap:4px}#lG button{min-height:38px;border:0;border-radius:9px;background:#2a2730;color:#e8e6ea;padding:4px 12px;text-align:left;font:600 14px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lSeg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#lSeg button{height:44px}
 </style>
 </head>
 <body>
@@ -401,7 +415,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     <i class="bband bst brs" aria-hidden="true"></i>
     <button class="bkb" id="toBk" aria-label="Backup"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4a1 1 0 0 1 1-1h11.5L19 6.5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M7 3v5h7V3M6.5 19v-6h9v6"/></svg></button>
     <button class="bkb stb" id="toSt" aria-label="Stats"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4.2A7.6 7.6 0 1 0 17.8 12.5H9.5z"/><path d="M13 2.8v6.2h6.2A6.4 6.4 0 0 0 13 2.8z"/></svg></button>
-    <button class="bkb htb" id="toHt" aria-label="Photo hunt"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6.4h3L8 4h6l1.8 2.4h3a1 1 0 0 1 1 1v9.6a1 1 0 0 1-1 1H3.2a1 1 0 0 1-1-1V7.4a1 1 0 0 1 1-1z"/><circle cx="11" cy="11.8" r="3.2"/></svg></button>
+    <button class="bkb htb" id="toLt" aria-label="Lot check"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h6v6.8H3zM13 3.5h6v6.8h-6zM3 13.2h6V20H3z"/><path d="M12.6 16.8l2.5 2.6 4.7-5.4" stroke-linecap="round" stroke-width="2.4"/></svg></button>
     <button class="tip1" id="tip1" hidden>Back up or restore your collection here</button>
     <div class="bnr">
       <div class="ring" id="hRing"><span id="hPct">0%</span></div>
@@ -471,6 +485,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     <div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">BACKUP</span></div>
     <i class="bband bst brs" aria-hidden="true"></i>
     <div class="bnr"><div class="rslot"><button class="back" data-back aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button></div><div class="btx"><div class="big" id="bN"></div><b class="lbl" id="bP"></b><span id="bT"></span></div></div>
+    <button class="bkb" id="toHt" aria-label="Photo hunt"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6.4h3L8 4h6l1.8 2.4h3a1 1 0 0 1 1 1v9.6a1 1 0 0 1-1 1H3.2a1 1 0 0 1-1-1V7.4a1 1 0 0 1 1-1z"/><circle cx="11" cy="11.8" r="3.2"/></svg></button>
     <div id="bPh"></div>
   </div>
   <div class="card grow" id="bHist"><div class="ch"><span id="bHt">History</span><span class="hc" id="bHc"><i>Carts</i><i>Photos</i></span></div><button class="delb" id="bDelB" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V3.8h4v1.7M5.5 5.5l.8 11h7.4l.8-11"/></svg><span>Deleted games</span><b id="bDelN"></b><i>›</i></button><div id="bList"></div><div id="bDelL" hidden></div></div>
@@ -502,6 +517,17 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     </div>
   <div class="card grow" id="hhC"><div id="hhL"></div></div>
   <div class="seg" id="hhSeg"><button data-h="all">All <span></span></button><button data-h="link">Found <span></span></button><button data-h="r"><b id="hhR">Region</b> <span></span><i class="cv" aria-hidden="true"></i></button><div class="xf" id="hhX" hidden></div></div>
+</div>
+
+<!-- Lot check: one photo of many carts, compared with the collection -->
+<div class="scr app" id="lt">
+  <div class="ll"><div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">LOT CHECK</span></div><i class="bband bst brs" aria-hidden="true"></i>
+    <div class="lw"><canvas id="lv" role="img" aria-label="Lot photo with each cart marked"></canvas><div class="empty" id="lE"><label class="btn lcd" for="lF">Choose a lot photo</label><p>Labels up · sharp · full size</p></div></div></div>
+  <div class="card grow"><div class="lh"><button class="back" id="lB" aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button><span id="lS"></span></div>
+    <div id="lL"></div>
+    <div id="lD" hidden><canvas id="lP" width="288" height="336"></canvas><div class="lt"><button id="lT"></button><span id="lO"></span><canvas id="lZ"></canvas></div><input id="lQ" aria-label="Title or code" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><div id="lG"></div></div></div>
+  <div class="seg" id="lSeg"><button data-l="miss">Missing <span></span></button><button data-l="own">Owned <span></span></button><button data-l="q">Unread <span></span></button></div>
+  <input type="file" id="lF" accept="image/*">
 </div>
 
 <button class="fab" id="fab" aria-label="Scan a cart">
@@ -734,10 +760,10 @@ function makeOCR(){
   const cands=[];for(const k of KNOWN[n]||[]){let t=0;for(let i=0;i<n;i++)t+=sc[i][k.ix[i]];cands.push({c:k.code,s:t/n})}
   cands.sort((a,b)=>b.s-a.s);return {code:`DMG-${id}-${re}`,score:v.score,orient:v.orient,dark:v.dark,box:v.box,cands:cands.slice(0,6).filter(x=>x.s>=cands[0].s-.08)}}
  // g: grayscale Uint8Array of the straightened cart (about 1000 px wide)
- function read(g,w,h){const best={v:null};
+ function read(g,w,h,dirs=[3,0,1,2]){const best={v:null};
   // left-edge text (upright cart) first, then the bottom and right edges; light-on-dark print last. Stop early on a clear read.
   // No code found at all: a second, looser pass (weaker D-M-G, narrower dash gaps) so a partial read still comes back.
-  const R=[];for(const dark of [true,false])for(const k of [3,0,1,2])R.push([dark,k]);
+  const R=[];for(const dark of [true,false])for(const k of dirs)R.push([dark,k]);
   for(const rx of [false,true]){for(const [dark,k] of R){const r=rotate(g,w,h,k);scanPass(r.g,r.w,r.h,dark,best,k,rx);if(best.v&&best.v.score>=.74&&!best.v.code.includes('?'))return finish(best.v)}
    if(best.v)break}
   return best.v&&best.v.score>=.4?finish(best.v):null}
@@ -1934,6 +1960,7 @@ $('flip').addEventListener('click',()=>{userRot=true;rot=(rot+3)%4;draw();render
 // ================= COLLECTION: Home cover, Catalog, Game =================
 // Cart photos live in this phone's IndexedDB (database dmgdb, store photos): key = code, value {full, thumb, t}.
 // "full" is the saved 560x650 JPEG with its dmg metadata, "thumb" a 168x195 copy for the grids.
+let LT={src:null,c:[],sel:-1,tab:'miss',job:0,busy:'',w:null,V:{s:1,x:0,y:0}};
 let preset=null,dirty=true,cur='home',stack=[],gIdx=-1,gEditing=false,filt='all';
 const PHOTOS=new Set(),THUMB=new Map();
 // Game page variant rows: camera icon, solid = this variant has a stored photo, faint outline = none.
@@ -2006,7 +2033,7 @@ function clearScan(){pickN++;showZoom(null);scanEd=null;src=null;srcData=null;qu
  view.style.display='none';$('empty').style.display='';for(const id of ['auto','reset','flip','save','lum'])$(id).disabled=true;setLum(0);wraw=null;
  if(outURL){URL.revokeObjectURL(outURL);outURL=null}$('outImg').src=PLACE;$('outMeta').innerHTML=`<b>${OW}×${OH}</b> · –`;
  $('code').value='';codeChanged();status('')}
-function go(id,push=true){$('cXf').hidden=$('hhX').hidden=true;hidePk();hideInfo();if(id===cur)return refresh();if(push){stack.push(cur);pushHist(id)}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
+function go(id,push=true){$('cXf').hidden=$('hhX').hidden=true;hidePk();hideInfo();if(id===cur)return refresh();if(cur==='lt'&&id!=='gv'||id==='home')lotClear();if(push){stack.push(cur);pushHist(id)}if(cur==='bk'){bDel=false;if(!bkBusy){bkZip=null;bkPend=null;bkJob++}}if(cur==='scan'){preset=null;clearScan()}
  if(cur==='gv'&&gEditing&&id!=='scan')endEdit(); // left without Save: edits are dropped (a trip to the scanner from the photo keeps them)
  if(id==='gv'&&gEditing&&gScanOwn){for(const r of gRows){const c=r.c.trim().toUpperCase();if(OWN_CODES.has(c)!==gScanOwn.has(c))r.own=OWN_CODES.has(c)}} // ownership changed in the scanner
  gScanOwn=null;$('fab').hidden=id==='gv'&&gEditing;
@@ -2014,7 +2041,7 @@ function go(id,push=true){$('cXf').hidden=$('hhX').hidden=true;hidePk();hideInfo
  const from=cur;cur=id;
  for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);
  if(id==='cat'&&from==='home')$('cGrid').scrollTop=0;
- const f=$('fab'),sc=id==='scan';f.classList.toggle('close',sc);f.setAttribute('aria-label',sc?'Close scanner':'Scan a cart');
+ const f=$('fab'),sc=id==='scan';f.classList.toggle('close',sc);f.setAttribute('aria-label',sc?'Close scanner':id==='lt'?'Choose a lot photo':'Scan a cart');
  if(sc)layout();refresh();if(id==='home')setTimeout(updReload,600)}
 // Back goes through the browser history, so Android's back button / gesture steps back inside the app instead of closing it.
 function back(){if(stack.length)history.back();else go('home',false)}
@@ -2027,7 +2054,7 @@ addEventListener('popstate',e=>{const st=e.state&&e.state.s===SID?e.state:null,d
  if(d===stack.length&&d)return;
  if(cur==='bk'&&bDel){stack.pop();bDel=false;return drawDel()}let to='home';while(stack.length>d)to=stack.pop();go(to,false)});
 // + on a game page opens the scanner with the shown variant's code already filled in (kept when a photo is picked).
-$('fab').addEventListener('click',()=>{if(cur==='scan')return back();const c=cur==='gv'?gSel:null;go('scan');
+$('fab').addEventListener('click',()=>{if(cur==='scan')return back();if(cur==='lt')return $('lF').click();const c=cur==='gv'?gSel:null;go('scan');
  if(c){preset=c;$('code').value=c;manual=true;codeChanged()}});
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',back));
 $('toCat').addEventListener('click',()=>go('cat'));
@@ -2041,7 +2068,110 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 $('tip1').addEventListener('click',tipDone);
 $('toBk').addEventListener('click',()=>{tipDone();go('bk')});
 $('hAll').addEventListener('click',()=>{setFilter('own');go('cat')});
-function refresh(){if(cur==='home')drawHome();else if(cur==='cat')drawCat();else if(cur==='gv')drawGame();else if(cur==='bk')drawBackup();else if(cur==='st')drawStats();else if(cur==='ht')drawHunt()}
+function refresh(){if(cur==='home')drawHome();else if(cur==='cat')drawCat();else if(cur==='gv')drawGame();else if(cur==='bk')drawBackup();else if(cur==='st')drawStats();else if(cur==='ht')drawHunt();else if(cur==='lt'){drawLot();if(LT.sel>=0)lotDetail()}}
+
+// ---- Lot check ----
+// Lot finder: looks at the photo in overlapping squares, big to small, with the app's own cart finder.
+// img = {data RGBA, width, height}. Returns [{q:[TL,TR,BR,BL], s:score}] in photo pixels.
+function findLot(F,img,say,cfg){
+ const {look,frame,un,sq,quad,hom,ap,EDGE}=F,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),W=img.width,H=img.height,L=Math.max(W,H),MIN=(cfg&&cfg.min)||8.5;
+ const a=.5-.38/1.14,c=.5+.38/1.14,B=[[a,.12],[c,.12],[c,.88],[a,.88]],out=[];let looks=0;
+ const one=(x,y,l,r)=>{looks++;const v=frame(look(img,un(sq(x,y,l,r))),.045);return v.H&&v.s>=5?v:null};
+ const mid=q=>[q.reduce((s,p)=>s+p[0],0)/4,q.reduce((s,p)=>s+p[1],0)/4],size=q=>(D(q[0],q[1])+D(q[3],q[2]))/2,tall=q=>(D(q[0],q[3])+D(q[1],q[2]))/2;
+ const inside=(p,q)=>q.every((e,i)=>{const f=q[(i+1)%4];return (f[0]-e[0])*(p[1]-e[1])-(f[1]-e[1])*(p[0]-e[0])>0});
+ // second and third look at the straightened cart, as the app does for a single cart
+ function add(v){for(let k=0;k<2;k++){looks++;const f=frame(look(img,un(hom(B,quad(v.H)))),.03);if(!f.H||f.s<v.s-2.5)break;v=f}
+  const q=EDGE.map(p=>ap(v.H,p)),w=size(q),h=tall(q),m=mid(q);if(v.s<MIN||w<70||h/w<.85||h/w>1.6||m[0]<0||m[1]<0||m[0]>W||m[1]>H)return 0;
+  for(let i=out.length;i--;){const o=out[i],mo=mid(o.q);if(D(m,mo)<.55*Math.max(w,size(o.q))||inside(m,o.q)||inside(mo,q)){if(o.s>=v.s)return 0;out.splice(i,1)}}
+  out.push({q,s:v.s,w});return 1}
+ const pass=(l,rots)=>{let n=0;const sx=Math.max(1,Math.ceil((W-.55*l)/(.38*l))),sy=Math.max(1,Math.ceil((H-.55*l)/(.38*l)));
+  for(let j=0;j<sy;j++)for(let i=0;i<sx;i++){const cx=sx>1?.3*l+(W-.6*l)*i/(sx-1):W/2,cy=sy>1?.3*l+(H-.6*l)*j/(sy-1):H/2;
+   if(out.some(o=>inside([cx,cy],o.q)))continue; // a cart is already known here
+   for(const r of rots){const v=one(cx-l/2,cy-l/2,l,r);if(v&&add(v)){n++;if(say)say(out);break}}}
+  return n};
+ // tile sizes: the cart should fill a good part of the square
+ const S=[];for(let l=L;l>=Math.max(150,L/9);l*=.72)S.push(l);
+ const all=[0,1,2,3],med=()=>out.map(o=>o.w).sort((p,q)=>p-q)[out.length>>1];
+ for(const l of S){if(out.length>2&&l<1.5*med())break;pass(l,[0])} // smaller squares can't hold a cart of this lot
+ // usual cart size known now: one careful pass at that size, all four directions, over what is still empty
+ if(out.length){pass(med()*1.7,all)}
+ else for(const l of S.slice(0,5))pass(l,all);
+ out.looks=looks;return out.sort((p,q)=>{const a=mid(p.q),b=mid(q.q);return a[1]-b[1]||a[0]-b[0]})}
+// Reads the code of one cart (same steps as the app's scanner). S = {p,w,h} full-size photo.
+function readCart(OCR,S,Q,ar){const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,Q,W,H,px,true);const g=new Uint8Array(W*H);
+ for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;
+ let r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,ar);if(!r||!r.known)r=stripRead(OCR,S,Q,r,ar);
+ return r&&{code:r.code,known:!!r.known,cands:r.cands||null,zoom:r.zoom||null}}
+// Photo -> findLot in a worker -> one read per cart in two workers -> compared with the games owned on this phone. A cart whose code isn't read
+// stays "unread", never "missing". Carts keep a code (k), not a list position, so edits to the game list can't mix them up.
+const LCOL={miss:'#ff6fa8',own:'#9bbc0f',q:'#f5a623'},lotG=c=>c.k?gameIndex(c.k):undefined,
+ lotSt=c=>{const g=lotG(c);return g!==undefined?(OWN_GAMES.has(g)?'own':'miss'):c.done?'q':''};
+function lotClear(){LT.job++;if(LT.w)for(const w of LT.w)w.terminate();LT.w=null;LT.src=null;LT.c=[];LT.sel=-1;LT.tab='miss';LT.busy=''}
+async function lotWorkers(){if(LT.w)return LT.w;const job=LT.job,ft=await fetch('finder.js').then(r=>{if(!r.ok)throw 0;return r.text()});if(job!==LT.job)return null;
+ const js=`${ft}\nconst DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};${[homog,warp,codeZoom,stripRead,findLot,readCart].map(f=>f.toString()).join('\n')}
+const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});const all=OCR.read;OCR.read=(g,w,h)=>all(g,w,h,[3]); // the finder already gives the upright cart
+const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let F=null;
+onmessage=e=>{const d=e.data;try{if(d.img){if(!F){makeFinder(B(MODEL.wasm),B(MODEL.weights),MODEL.shapes);F=makeFinder.parts}
+ const r=findLot(F,d.img,o=>postMessage({job:d.job,q:o.map(x=>x.q)}));postMessage({job:d.job,q:r.map(x=>x.q),end:1})}
+ else{let r=null;try{r=readCart(OCR,d.S,d.Q,d.ar)}catch(x){}postMessage({job:d.job,i:d.i,r})}}catch(x){postMessage({job:d.job,err:1})}}`,u=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
+ return LT.w=[0,1].map(()=>{const w=new Worker(u);w.onmessage=lotGot;w.onerror=()=>lotFail('The scanner could not start');return w})}
+function lotFail(t){LT.busy=t;drawLot()}
+function lotGot(e){const d=e.data;if(d.job!==LT.job||!LT.src)return;if(d.err)return lotFail('This needs iOS 16.4 or newer');
+ if(d.q){const k=LT.src.k;LT.c=d.q.map(q=>({q:q.map(p=>[p[0]*k,p[1]*k]),k:'',code:'',s:[]}));LT.busy=d.end?LT.c.length?'':'No carts found':`Finding carts… ${LT.c.length}`;
+  if(d.end){for(const c of LT.c)c.pic=lotPic(c);lotNext(0);lotNext(1)}return drawLot()}
+ const c=LT.c[d.i],r=d.r;if(!c.hand&&r){c.code=r.code;if(r.known)c.k=r.code;else{const seen=new Set();c.s=(r.cands||[]).map(x=>x.c).filter(x=>{const g=gameIndex(x);return g!==undefined&&!seen.has(g)&&seen.add(g)}).slice(0,2)}}
+ c.z=r&&r.zoom;c.done=1;lotNext(LT.w.indexOf(e.target));drawLot();if(LT.sel===d.i)lotDetail()}
+function lotCut(c){const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]),x=Math.max(0,Math.floor(Math.min(...xs))-4),y=Math.max(0,Math.floor(Math.min(...ys))-4),s=LT.src.c,
+  m=s.getContext('2d',{willReadFrequently:true}).getImageData(x,y,Math.min(s.width,Math.ceil(Math.max(...xs))+4)-x,Math.min(s.height,Math.ceil(Math.max(...ys))+4)-y);return {m,Q:c.q.map(p=>[p[0]-x,p[1]-y])}}
+function lotNext(w){const i=LT.c.findIndex(c=>!c.sent);if(i<0)return;LT.c[i].sent=1;const {m,Q}=lotCut(LT.c[i]);LT.w[w].postMessage({job:LT.job,i,S:{p:m.data,w:m.width,h:m.height},Q,ar:6},[m.data.buffer])}
+function lotPic(c){const {m,Q}=lotCut(c),o=new ImageData(192,224),k=document.createElement('canvas');warp(m.data,m.width,m.height,Q,192,224,o.data);k.width=192;k.height=224;k.getContext('2d').putImageData(o,0,0);return k}
+$('lF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lotClear();LT.busy='Finding carts…';drawLot();const job=LT.job,url=URL.createObjectURL(f),im=new Image();
+ im.onerror=()=>{URL.revokeObjectURL(url);if(job===LT.job)lotFail('Could not open this photo')};
+ im.onload=async()=>{if(job!==LT.job)return URL.revokeObjectURL(url);const w=im.naturalWidth,h=im.naturalHeight,z=Math.min(1,Math.sqrt(16e6/(w*h))),c=document.createElement('canvas'); // iPhone canvas limit
+  c.width=Math.round(w*z);c.height=Math.round(h*z);const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  let k=1;while(Math.max(c.width,c.height)/k>MAXSRC*1.05)k*=2;const t=document.createElement('canvas');t.width=Math.round(c.width/k);t.height=Math.round(c.height/k); // finding on a smaller copy, reading on the full one
+  const tg=t.getContext('2d',{willReadFrequently:true});tg.imageSmoothingQuality='high';tg.drawImage(c,0,0,t.width,t.height);const d=tg.getImageData(0,0,t.width,t.height);LT.src={c,k};lotFit();drawLot();
+  let W=null;try{W=await lotWorkers()}catch(x){if(job===LT.job)lotFail('The scanner could not start');return}if(W&&job===LT.job)W[0].postMessage({job,img:{data:d.data,width:d.width,height:d.height}},[d.data.buffer])};im.src=url});
+// Photo: pan, pinch, tap a cart
+function lotBox(a,b,c,d,p){const v=$('lv'),W=v.clientWidth,H=v.clientHeight,V=LT.V;V.s=Math.min((W-2*p)/(c-a),(H-2*p)/(d-b));V.x=W/2-V.s*(a+c)/2;V.y=H/2-V.s*(b+d)/2}
+function lotFit(){if(LT.src)lotBox(0,0,LT.src.c.width,LT.src.c.height,0)}
+function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v.getContext('2d'),V=LT.V;v.width=Math.round(v.clientWidth*d);v.height=Math.round(v.clientHeight*d);if(!LT.src)return;
+ g.setTransform(d*V.s,0,0,d*V.s,d*V.x,d*V.y);g.imageSmoothingQuality='high';g.drawImage(LT.src.c,0,0);g.lineJoin='round';
+ LT.c.forEach((c,i)=>{const at=inCart(c.q),st=lotSt(c),on=i===LT.sel,k=(on?4.5:st==='miss'?3.2:2)/V.s;g.beginPath();[[0,0],[.914,0],[.914,.047],[1,.047],[1,1],[0,1]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...at(...p)));g.closePath();
+  if(st==='own'&&!on){g.fillStyle='rgba(20,18,24,.62)';g.fill()}g.lineWidth=k+2/V.s;g.strokeStyle='rgba(0,0,0,.55)';g.stroke();g.lineWidth=k;g.strokeStyle=on?'#fff':LCOL[st]||'#e9e7e2';g.stroke();
+  if(on||st!=='own'&&st!=='q')return;const [x,y]=at(.5,.5),r=11/V.s;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=LCOL[st];g.fill();g.fillStyle=g.strokeStyle='#141216';
+  if(st==='q'){g.font=`700 ${16/V.s}px Jost,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('?',x,y+r*.08)}
+  else{g.lineWidth=2.6/V.s;g.lineCap='round';g.beginPath();g.moveTo(x-r*.42,y+r*.02);g.lineTo(x-r*.1,y+r*.36);g.lineTo(x+r*.45,y-r*.34);g.stroke()}})}
+{const v=$('lv'),P=new Map();let mv=0,multi=false;const pt=e=>{const r=pageRect(v),p=pagePt(e.clientX,e.clientY);return [p[0]-r.left,p[1]-r.top]};
+ v.addEventListener('pointerdown',e=>{if(!LT.src)return;try{v.setPointerCapture(e.pointerId)}catch(x){}if(!P.size){mv=0;multi=false}P.set(e.pointerId,pt(e));if(P.size>1)multi=true});
+ v.addEventListener('pointermove',e=>{const a=P.get(e.pointerId),V=LT.V;if(!a||!LT.src)return;const b=pt(e),o=[...P].find(([k])=>k!==e.pointerId);mv+=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(o){const q=o[1],s=Math.min(6,Math.max(.02,V.s*dist(b,q)/Math.max(1,dist(a,q)))),f=s/V.s;V.x=b[0]-(a[0]-V.x)*f;V.y=b[1]-(a[1]-V.y)*f;V.s=s}else if(mv>6){V.x+=b[0]-a[0];V.y+=b[1]-a[1]}P.set(e.pointerId,b);
+  const W=v.clientWidth,H=v.clientHeight,w=LT.src.c.width*V.s,h=LT.src.c.height*V.s;if(w<W&&h<H)lotFit();else{V.x=w<W?(W-w)/2:Math.min(0,Math.max(W-w,V.x));V.y=h<H?(H-h)/2:Math.min(0,Math.max(H-h,V.y))}lotPaint()});
+ const up=e=>{if(!P.delete(e.pointerId)||e.type==='pointercancel'||P.size||multi||mv>6||!LT.src)return;const b=pt(e),x=(b[0]-LT.V.x)/LT.V.s,y=(b[1]-LT.V.y)/LT.V.s,
+   i=LT.c.findIndex(c=>c.q.every((a,n)=>{const d=c.q[(n+1)%4];return (d[0]-a[0])*(y-a[1])-(d[1]-a[1])*(x-a[0])>0}));lotPick(i!==LT.sel?i:-1)};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up)}
+// List and one cart
+function lotPick(i){LT.sel=i;if(i<0)lotFit();else{const q=LT.c[i].q,xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);lotBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),22)}drawLot();if(i>=0)lotDetail()}
+function drawLot(){if(cur!=='lt')return;lotPaint();const S=LT.c.map(lotSt),n=s=>S.filter(x=>x===s).length,wait=n(''),sel=LT.sel>=0;$('lE').hidden=!!LT.src||/^Finding/.test(LT.busy);
+ $('lS').textContent=LT.busy||(!LT.src?'':wait?`Reading ${S.length-wait} / ${S.length}`:`${S.length} cart${S.length===1?'':'s'}`);
+ for(const b of $('lSeg').children){b.lastElementChild.textContent=LT.src?n(b.dataset.l):'';b.classList.toggle('on',b.dataset.l===LT.tab)}$('lL').hidden=sel;$('lD').hidden=!sel;if(sel)return;
+ const L=$('lL'),y=L.scrollTop;L.innerHTML=LT.c.map((c,i)=>{if(S[i]!==LT.tab)return '';const g=lotG(c),m=gameIndex(c.s[0]||'');return `<button class="li" data-i="${i}"><canvas width="108" height="123"></canvas><span><b>${esc(g!==undefined?GAMES[g][0]:m!==undefined?GAMES[m][0]+'?':'Not read')}</b><small>${esc(c.code||'Tap to pick the game')}</small></span></button>`}).join('')
+  ||(LT.src&&!LT.busy&&!wait?`<p class="hhn">${{miss:'Nothing missing in this lot',own:'No owned games in this lot',q:'Every cart was read'}[LT.tab]}</p>`:'');
+ for(const b of L.querySelectorAll('.li'))lotPut(b.firstElementChild,LT.c[b.dataset.i].pic);L.scrollTop=y}
+function lotPut(k,p){const g=k.getContext('2d');g.imageSmoothingQuality='high';if(p)g.drawImage(p,0,0,k.width,k.height)}
+function lotDetail(){const c=LT.c[LT.sel],s=lotSt(c),g=lotG(c),z=$('lZ');lotPut($('lP'),c.pic);$('lT').textContent=g!==undefined?GAMES[g][0]+' ›':'Which game is this?';$('lO').className=s;
+ $('lO').textContent=[{miss:'Missing',own:'Owned',q:'Unread'}[s]||'Reading…',c.code].filter(Boolean).join(' · ');z.style.visibility=c.z?'':'hidden';
+ if(c.z){const t=document.createElement('canvas'),x=z.getContext('2d');t.width=c.z.w;t.height=c.z.h;t.getContext('2d').putImageData(new ImageData(c.z.p,c.z.w,c.z.h),0,0);z.width=z.clientWidth*3;z.height=z.clientHeight*3;const k=Math.min(z.width/t.width,z.height/t.height);x.imageSmoothingQuality='high';x.drawImage(t,(z.width-t.width*k)/2,(z.height-t.height*k)/2,t.width*k,t.height*k)}
+ $('lQ').value='';$('lQ').placeholder=g!==undefined?'Wrong? Type title or code':'Type title or code';lotOffer(g!==undefined?[]:c.s.map(gameIndex))}
+function lotOffer(l){$('lG').innerHTML=l.map(g=>`<button data-g="${g}">${esc(GAMES[g][0])}</button>`).join('')}
+$('lL').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)lotPick(+b.dataset.i)});
+$('lG').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const c=LT.c[LT.sel],g=+b.dataset.g;if(lotG(c)!==g){if(gameIndex(c.code)!==g)c.code='';c.k=c.code||GAMES[g][1][0];c.hand=c.done=1}LT.tab=lotSt(c);$('lQ').blur();lotPick(-1)});
+$('lQ').addEventListener('input',()=>{const f=t=>fold(t).replace(/[^a-z0-9]/g,''),q=f($('lQ').value),l=[];if(q.length<2)return lotOffer([]);
+ GAMES.forEach((g,i)=>{const t=f(g[0]),c=g[1].some(x=>f(x).startsWith(q)||f(x.slice(4)).startsWith(q));if(c||t.includes(q)||(DMG_ALT[g[1][0].split('-')[1]]||[]).some(a=>f(a).includes(q)))l.push([c||t.startsWith(q)?0:1,i])});lotOffer(l.sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1]))});
+$('lT').addEventListener('click',()=>{const c=LT.c[LT.sel],g=lotG(c);if(g===undefined)return;gIdx=g;gSel=GAMES[g][1].includes(c.code)?c.code:pickSel(g);go('gv')}); // back returns here, same cart
+$('lB').addEventListener('click',()=>LT.sel>=0?lotPick(-1):back());
+$('lSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;LT.tab=b.dataset.l;$('lL').scrollTop=0;if(LT.sel>=0)lotPick(-1);else drawLot()});
+$('toLt').addEventListener('click',()=>{tipDone();go('lt')});
+new ResizeObserver(()=>{if(cur!=='lt')return;if(LT.sel<0)lotFit();lotPaint()}).observe($('lv'));
 
 // ---- Photo hunt ----
 // HUNT = photos waiting for a better one: {code: {r: reason (w watermark, p pasted label, s small), u: listing with a real one}}. It comes with a backup, stays on
