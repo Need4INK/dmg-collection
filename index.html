@@ -394,7 +394,9 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 #lt .ll{flex:none;position:relative;container-type:inline-size;background:#7c7482;border-radius:10px 10px 30px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.18);height:min(calc(var(--H) * .5),420px)}
 #lt .lw{position:absolute;inset:calc(6.5cqw + 11px) 3.8% 16px;background:var(--screen);overflow:hidden;border-radius:2px 2px 16px 2px;display:grid;place-items:center}
 #lv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#lE{position:relative}
-#lt .card{padding:8px 14px 4px;gap:4px}.lh{flex:none;height:40px;display:flex;align-items:center;gap:12px;font-size:13px;color:#a9a4b0;white-space:nowrap}.lh .back{width:36px;height:36px;background:#2a2730}
+#lt .card{padding:8px 14px 4px;gap:4px}.ln{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ln .btn{padding:0 6px;white-space:nowrap}
+.lp{grid-column:span 2;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0 4px 0 8px;font-size:13px;line-height:16px;color:#a9a4b0;white-space:nowrap}.lp span{min-height:16px;overflow:hidden;text-overflow:ellipsis}
+.lp i{display:block;height:4px;border-radius:2px;background:#2a2730;overflow:hidden}.lp b{display:block;height:100%;width:0;border-radius:2px;background:#f5a623}.lp[data-s=find] b{width:30%;animation:lfind 1.2s ease-in-out infinite alternate}.lp[data-s=done] b{background:var(--lcd)}@keyframes lfind{to{transform:translateX(234%)}}
 #lL,#lD{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .li{width:100%;height:52px;display:flex;align-items:center;gap:12px;background:none;border:0;border-top:1px solid #2a2730;padding:0;text-align:left;color:#e8e6ea}.li:first-child{border-top:0}
 .li canvas{flex:none;width:36px;height:41px;border-radius:3px;background:#5d5a63}.li span{flex:1;min-width:0}.li b,.li small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li b{font:600 14px/18px Inter,system-ui,sans-serif}.li small{font:400 12px/16px Inter,system-ui,sans-serif;color:#a9a4b0}
@@ -524,8 +526,8 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 <div class="scr app" id="lt">
   <div class="ll"><div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">LOT CHECK</span></div><i class="bband bst brs" aria-hidden="true"></i>
     <div class="lw"><canvas id="lv" role="img" aria-label="Lot photo with each cart marked"></canvas><div class="empty" id="lE"><label class="btn lcd" for="lF">Choose a lot photo</label><p>Labels up · sharp · full size</p></div></div></div>
-  <div class="card grow"><div class="lh"><button class="back" id="lB" aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 4l-6 6 6 6"/></svg></button><span id="lS"></span></div>
-    <div id="lL"></div>
+  <div class="ln"><label class="btn a" for="lF">New photo</label><div class="lp" id="lB" data-s=""><span id="lS"></span><i><b></b></i></div></div>
+  <div class="card grow"><div id="lL"></div>
     <div id="lD" hidden><canvas id="lP" width="288" height="336"></canvas><div class="lt"><button id="lT"></button><span id="lO"></span><canvas id="lZ"></canvas></div><div class="lr"><input id="lC" placeholder="Type the title or DMG code" aria-label="Title or label code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div><div id="lG"></div></div></div>
   <div class="seg" id="lSeg"><button data-l="miss">Missing <span></span></button><button data-l="own">Owned <span></span></button><button data-l="q">Unread <span></span></button></div>
   <input type="file" id="lF" accept="image/*">
@@ -1882,7 +1884,11 @@ $('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
 // Load the collection saved on this phone (after the game lookups above exist).
 try{const s=localStorage.getItem('dmgOwned');if(s)setOwned(JSON.parse(s))}catch(e){}
 // Tapping anywhere outside the code field closes the keyboard.
-document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(a&&a.tagName==='INPUT'&&e.target!==a)a.blur()});
+// Except for the buttons beside a code field: closing the keyboard moves the page, so their tap would miss. There it closes after the tap.
+const KEEPKB='#lt button,#sugg button,#fab';
+document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(a&&a.tagName==='INPUT'&&e.target!==a&&!e.target.closest(KEEPKB+',#lt .ln label'))a.blur()});
+document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a.tagName==='INPUT'&&e.target.closest(KEEPKB+',#lt .ln label'))e.preventDefault()}); // the browser would close it too
+document.addEventListener('click',e=>{const a=document.activeElement;if(a&&a.tagName==='INPUT'&&e.target!==a&&e.composedPath().some(n=>n.matches&&n.matches(KEEPKB)))a.blur()});
 $('save').addEventListener('click',async()=>{if(!dl||!lastBlob)return;
  try{const code=$('code').value.trim().toUpperCase(),data=code?await tagJpeg(lastBlob,photoMeta(code)).catch(()=>lastBlob):lastBlob;await dl.save({filename:fileName(),data});saveState('saved')}
  catch(e){saveState(e&&e.code==='declined'?'':'failed')}});
@@ -2042,7 +2048,7 @@ function go(id,push=true){$('cXf').hidden=$('hhX').hidden=true;hidePk();hideInfo
  const from=cur;cur=id;
  for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);
  if(id==='cat'&&from==='home')$('cGrid').scrollTop=0;
- const f=$('fab'),sc=id==='scan';f.classList.toggle('close',sc);f.setAttribute('aria-label',sc?'Close scanner':id==='lt'?'Choose a lot photo':'Scan a cart');
+ const f=$('fab'),sc=id==='scan';f.classList.toggle('close',sc||id==='lt');f.setAttribute('aria-label',sc?'Close scanner':id==='lt'?'Close':'Scan a cart');
  if(sc)layout();refresh();if(id==='home')setTimeout(updReload,600)}
 // Back goes through the browser history, so Android's back button / gesture steps back inside the app instead of closing it.
 function back(){if(stack.length)history.back();else go('home',false)}
@@ -2055,7 +2061,7 @@ addEventListener('popstate',e=>{const st=e.state&&e.state.s===SID?e.state:null,d
  if(d===stack.length&&d)return;
  if(cur==='bk'&&bDel){stack.pop();bDel=false;return drawDel()}let to='home';while(stack.length>d)to=stack.pop();go(to,false)});
 // + on a game page opens the scanner with the shown variant's code already filled in (kept when a photo is picked).
-$('fab').addEventListener('click',()=>{if(cur==='scan')return back();if(cur==='lt')return $('lF').click();const c=cur==='gv'?gSel:null;go('scan');
+$('fab').addEventListener('click',()=>{if(cur==='scan')return back();if(cur==='lt')return LT.sel>=0?lotPick(-1):back();const c=cur==='gv'?gSel:null;go('scan');
  if(c){preset=c;$('code').value=c;manual=true;codeChanged()}});
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',back));
 $('toCat').addEventListener('click',()=>go('cat'));
@@ -2154,6 +2160,7 @@ function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v
 function lotPick(i){const o=LT.c[LT.sel];if(o&&!o.k&&o.was)Object.assign(o,o.was);if(o)o.was=null; // left with an unfinished code: the earlier result stays
  LT.sel=i;if(i<0)lotFit();else{const q=LT.c[i].q,xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);lotBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),22)}drawLot();if(i>=0)lotDetail()}
 function drawLot(){if(cur!=='lt')return;lotPaint();const S=LT.c.map(lotSt),n=s=>S.filter(x=>x===s).length,wait=n(''),sel=LT.sel>=0;$('lE').hidden=!!LT.src||/^Finding/.test(LT.busy);
+ {const p=$('lB'),d=S.length-wait,f=/^Finding/.test(LT.busy);p.dataset.s=f?'find':LT.busy||!LT.src?'':wait?'read':'done';p.querySelector('b').style.width=f?'':LT.busy||!LT.src||!S.length?'0':d/S.length*100+'%'}
  $('lS').textContent=LT.busy||(!LT.src?'':wait?`Reading ${S.length-wait} / ${S.length}`:`${S.length} cart${S.length===1?'':'s'}`);
  for(const b of $('lSeg').children){b.lastElementChild.textContent=LT.src?n(b.dataset.l):'';b.classList.toggle('on',b.dataset.l===LT.tab)}$('lL').hidden=sel;$('lD').hidden=!sel;if(sel)return;
  const L=$('lL'),y=L.scrollTop;L.innerHTML=LT.c.map((c,i)=>{if(S[i]!==LT.tab)return '';const g=lotG(c),m=gameIndex(c.s[0]||'');return `<button class="li" data-i="${i}"><canvas width="108" height="123"></canvas><span><b>${esc(g!==undefined?GAMES[g][0]:m!==undefined?GAMES[m][0]+'?':'Not read')}</b><small>${esc(c.code||(g!==undefined?'Picked by title':'Tap to pick the game'))}</small></span></button>`}).join('')
@@ -2187,7 +2194,6 @@ function lotTitle(){const f=t=>fold(t).replace(/[^a-z0-9]/g,''),q=f($('lC').valu
  GAMES.forEach((g,i)=>{const t=f(g[0]),id=g[1].find(x=>f(x.split('-')[1])===q);if(id||t.includes(q)||(DMG_ALT[g[1][0].split('-')[1]]||[]).some(a=>f(a).includes(q)))l.push([t.startsWith(q)?0:id?1:2,id||g[1][0]])});
  lotOffer(l.sort((a,b)=>a[0]-b[0]).slice(0,SUGG_MAX).map(x=>[x[1],x[1].slice(0,x[1].lastIndexOf('-'))]))}
 $('lT').addEventListener('click',()=>{const c=LT.c[LT.sel],g=lotG(c);if(g===undefined)return;gIdx=g;gSel=GAMES[g][1].includes(c.code)?c.code:pickSel(g);go('gv')}); // back returns here, same cart
-$('lB').addEventListener('click',()=>LT.sel>=0?lotPick(-1):back());
 $('lSeg').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;LT.tab=b.dataset.l;$('lL').scrollTop=0;if(LT.sel>=0)lotPick(-1);else drawLot()});
 $('toLt').addEventListener('click',()=>{tipDone();go('lt')});
 new ResizeObserver(()=>{if(cur!=='lt')return;if(LT.sel<0)lotFit();lotPaint()}).observe($('lv'));
