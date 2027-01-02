@@ -1488,10 +1488,10 @@ async function onPick(e){const inp=e.target,fs=[...inp.files],f=fs[0];inp.value=
    const tc=t.getContext('2d');tc.imageSmoothingEnabled=true;tc.imageSmoothingQuality='high';tc.drawImage(im,0,0,t.width,t.height);im=t;iw=t.width;ih=t.height}
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,0,0,src.width,src.height);srcData=c.getImageData(0,0,src.width,src.height).data;
   URL.revokeObjectURL(url);$('code').value='';showZoom(null);manual=false;ocrJob++;srcVer++;reading=false;pending=false;codeChanged();$('codeBox').hidden=false;$('empty').style.display='none';view.style.display='block';for(const id of ['auto','reset','flip','lum'])$(id).disabled=false;setLum(0);
-  const done=prior||(img.naturalWidth===OW&&img.naturalHeight===OH);
+  many=big=srcFile=null;sel=0;keepCode=!!pre;const done=prior||(img.naturalWidth===OW&&img.naturalHeight===OH);
   if(done){const w=src.width,h=src.height;quad=[[0,0],[w,0],[w,h],[0,h]];marks=null;rot=0;userRot=true;layout();fitPhoto();status('',true);draw();render();
    if(prior&&CODE_RE.test(prior.code)){$('code').value=prior.code;manual=true;codeChanged()}}
-  else{quad=marks=null;layout();fitPhoto();runDetect()}
+  else{quad=marks=null;srcFile=f;layout();fitPhoto();runDetect()}
   // Photo picked from a game's page: that game's code is already known.
   if(pre&&(scanEd||!(prior&&CODE_RE.test(prior.code)))){$('code').value=pre;manual=true;codeChanged()}};
  img.onerror=()=>{URL.revokeObjectURL(url);status('Could not read this image. Try another one.')};img.src=url;}
@@ -1505,25 +1505,57 @@ $('file').addEventListener('change',onPick);
 let detW=null,detJob=0;
 // New finder (finder.js): tried first; the matcher above is the fallback where it can't start.
 let marks=null,finW=null; // marks: the cart points the finder used (photo pixels), drawn as small dots
-function finder(){return finW||(finW=fetch('finder.js').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>new Worker(URL.createObjectURL(new Blob([t+`
+function finder(){return finW||(finW=fetch('finder.js').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>new Worker(URL.createObjectURL(new Blob([t+'\n'+findLot.toString()+`
 const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let F=null;
-onmessage=e=>{const o={id:e.data.id};try{F=F||makeFinder(B(MODEL.wasm),B(MODEL.weights),MODEL.shapes);o.r=F(e.data.img)}catch(x){o.err=1}postMessage(o)}`],{type:'text/javascript'})))).catch(()=>{finW=null;return null}))}
-function runFind(job){return finder().then(w=>w?new Promise(ok=>{const t=setTimeout(()=>ok(null),8000),end=v=>{clearTimeout(t);ok(v)};
- w.onmessage=e=>{if(e.data.id===job)end(e.data.err?null:{r:e.data.r})};w.onerror=()=>end(null);
- const d=srcData.slice();w.postMessage({id:job,img:{data:d,width:src.width,height:src.height}},[d.buffer])}):null)}
+onmessage=e=>{const o={id:e.data.id};try{F=F||makeFinder(B(MODEL.wasm),B(MODEL.weights),MODEL.shapes);o.r=e.data.lot?findLot(makeFinder.parts,e.data.img,l=>postMessage({id:o.id,part:l}),e.data):F(e.data.img)}catch(x){o.err=1}postMessage(o)}`],{type:'text/javascript'})))).catch(()=>{finW=null;return null}))}
+function runFind(job,lot,part){lotRun=!!lot;return finder().then(w=>w?new Promise(ok=>{const t=setTimeout(()=>ok(null),lot?30000:8000),end=v=>{clearTimeout(t);lotRun=false;ok(v)};
+ w.onmessage=e=>{if(e.data.id!==job)return;if(e.data.part){if(part)part(e.data.part)}else end(e.data.err?null:{r:e.data.r})};w.onerror=()=>end(null);
+ const d=srcData.slice();w.postMessage({...lot,id:job,lot:!!lot,img:{data:d,width:src.width,height:src.height}},[d.buffer])}):null)}
+// Several carts in one photo: all get an outline, a tap picks one. many = [{o: corners found, q: corners now (dragged), P, rot, ur, cr}], sel = the picked one.
+// The photo window shows all carts, or the picked one close up, where its corners can be dragged.
+let many=null,sel=0,big=null,lotRun=false,srcFile=null,keepCode=false;
+const inQ=(p,q)=>q.every((a,i)=>{const d=q[(i+1)%4];return (d[0]-a[0])*(p[1]-a[1])-(d[1]-a[1])*(p[0]-a[0])>0}),areaQ=q=>Math.abs(q.reduce((t,a,i)=>{const b=q[(i+1)%4];return t+a[0]*b[1]-b[0]*a[1]},0))/2,
+ closeUp=()=>!many&&!lotRun||!quad||Math.min(dist(quad[0],quad[1]),dist(quad[1],quad[2]))*vs.s>=90;
+const midQ=q=>[0,1].map(k=>q.reduce((t,p)=>t+p[k]/4,0)),sameQ=(a,b)=>inQ(midQ(a),b)&&inQ(midQ(b),a);
+function findMany(job,mySrc,first){const snap=JSON.stringify(quad),cart=x=>({o:x.q,q:x.q.map(p=>p.slice()),P:x.P,rot:0,ur:false,cr:false}),
+ // carts show as soon as they are found; the picked one and its dragged corners stay as they are
+ show=(l,end)=>{if(job!==detJob||src!==mySrc||!first&&!end||l.length<2)return;
+  if(!many){const c=midQ(quad);many=l.map(cart);bigPhoto(job);sel=first?many.findIndex(m=>inQ(c,m.o)):-1;if(first&&sel<0){many.unshift(cart({q:first.q,P:first.P}));sel=0}
+   if(sel>=0)Object.assign(many[sel],{q:quad,rot,ur:userRot,cr:codeRot});else{pickCart(many.reduce((b,m,i)=>areaQ(m.o)>areaQ(many[b].o)?i:b,0),true);fitPhoto()}}
+  else{const on=many[sel];many=many.filter(m=>m===on||l.some(x=>sameQ(x.q,m.o)));for(const x of l)if(!many.some(m=>sameQ(x.q,m.o)))many.push(cart(x));sel=many.indexOf(on)}
+  draw()};
+ const run=runFind(job,first?{first}:{},show);draw();run.then(a=>{if(job!==detJob||src!==mySrc)return;const l=a&&a.r||[];show(l,true);if(many){draw();return}if(JSON.stringify(quad)!==snap){draw();return}
+  if(first)fitQuad();else if(l.length){quad=l[0].q.map(p=>p.slice());marks=l[0].P;rot=0;userRot=codeRot=false;fitQuad();status('',true);draw();render()}})}
+function pickCart(i,start){const o=many[sel],m=many[i];if(o&&!start)Object.assign(o,{q:o.rs?o.o.map(p=>p.slice()):quad,rot,ur:userRot,cr:codeRot,rs:false});
+ sel=i;quad=m.q;marks=m.P;rot=m.rot;userRot=m.ur;codeRot=m.cr;if(!keepCode){$('code').value='';showZoom(null);manual=false;ocrJob++;reading=pending=false;codeChanged()}status('',true);render()}
+// A group photo is straightened and read from the full-size picture, so a small cart stays sharp.
+function bigPhoto(job){if(!srcFile)return;const u=URL.createObjectURL(srcFile),im=new Image();im.onerror=()=>URL.revokeObjectURL(u);
+ im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight,z=Math.min(1,Math.sqrt(16e6/(w*h)));if(job===detJob&&src&&many&&w*z>src.width*1.05){const c=document.createElement('canvas');c.width=Math.round(w*z);c.height=Math.round(h*z);
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);big=c;render()}URL.revokeObjectURL(u)};im.src=u}
+// Pixels to cut the picked cart from: {p,w,h,Q}
+function cutFrom(Q){if(!many||!big)return {p:srcData,w:src.width,h:src.height,Q};const k=big.width/src.width,q=Q.map(p=>[p[0]*k,p[1]*k]),X=q.map(p=>p[0]),Y=q.map(p=>p[1]),x=Math.max(0,Math.floor(Math.min(...X))-4),y=Math.max(0,Math.floor(Math.min(...Y))-4),
+ w=Math.min(big.width,Math.ceil(Math.max(...X))+4)-x,h=Math.min(big.height,Math.ceil(Math.max(...Y))+4)-y;if(w<8||h<8)return {p:srcData,w:src.width,h:src.height,Q};
+ return {p:big.getContext('2d').getImageData(x,y,w,h).data,w,h,Q:q.map(p=>[p[0]-x,p[1]-y]),cut:true}}
+// Tap on the photo with several carts: a cart = pick it and go close; beside the carts, or twice on the picked one = all carts again.
+function tapCart(c){const p=toSrc(c),now=Date.now(),hit=i=>inQ(p,i===sel?quad:many[i].q);let i=hit(sel)?sel:many.findIndex((m,k)=>hit(k));
+ if(i<0){fitPhoto();return}if(i!==sel){pickCart(i);fitQuad();lastTap=0;return}
+ if(!closeUp()){fitQuad();lastTap=0}else if(now-lastTap<350){fitPhoto();lastTap=0}else lastTap=now}
 // null = the finder couldn't run
-function runDetect(){if(!src)return;marks=null;const mySrc=src,job=++detJob,snap=JSON.stringify(quad);status('Looking for the cart…');
+function runDetect(){if(!src)return;
+ if(many){const m=many[sel];quad=m.q=m.o.map(p=>p.slice());m.rs=false;marks=m.P;rot=0;userRot=codeRot=false;fitQuad();draw();render();return} // several carts: the picked one's corners as found
+ if(lotRun&&finW){finW.then(w=>w&&w.terminate());finW=null;lotRun=false}marks=null;const mySrc=src,job=++detJob,snap=JSON.stringify(quad);status('Looking for the cart…');
  runFind(job).then(a=>{if(job!==detJob||src!==mySrc||JSON.stringify(quad)!==snap)return;const r=a&&a.r;
-  if(!r||r.s<6.9)return oldDetect(!!a); // nothing found: show the quick outline to drag
-  quad=r.q.map(p=>p.slice());marks=r.P.filter((p,i)=>r.g[i]);rot=0;userRot=codeRot=false;fitQuad();const ok=r.s>=9;
-  status(ok?'Cart found · drag corners · pinch to zoom':'Check the corners · drag to fix',ok);draw();render()})}
+  if(!r||r.s<6.9){oldDetect(!!a,a&&(()=>findMany(job,mySrc)));return} // nothing found: show the quick outline to drag, then look closer
+  quad=r.q.map(p=>p.slice());marks=r.P.filter((p,i)=>r.g[i]);rot=0;userRot=codeRot=false;const ok=r.s>=9,alone=areaQ(quad)>.42*src.width*src.height;if(alone)fitQuad();
+  status(ok?'Cart found · drag corners · pinch to zoom':'Check the corners · drag to fix',ok);draw();render();
+  if(!alone)findMany(job,mySrc,ok?{q:r.q,s:r.s,P:marks}:null)})}
 function detWorker(){if(detW!==null)return detW;try{
  const core=[boxBlur,otsu,morph,largest,hull,area4,order,refine,detectCore,homog,warp].map(f=>f.toString()).join('\n');
  const js=`${core}\nconst CART_REF=${JSON.stringify(CART_REF)};\n${makeFit.toString()}\n${makeDetector.toString()}\n${makeShell.toString()}\n${detectCart.toString()}\nconst DET=makeDetector(),SH=makeShell(${JSON.stringify(DMG_SHELL)},homog);
 onmessage=e=>{let r=null;try{r=detectCart(DET,SH,e.data.img)}catch(x){}postMessage({id:e.data.id,r})}`;
  detW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})))}catch(e){detW=false}return detW}
 function detectHere(img){try{return detectCart(window._DET||(window._DET=makeDetector()),window._SH||(window._SH=makeShell(DMG_SHELL,homog)),img)}catch(e){return null}}
-function oldDetect(quick){setTimeout(()=>{if(!src)return; // scanner closed meanwhile
+function oldDetect(quick,then){setTimeout(()=>{if(!src)return; // scanner closed meanwhile
  // instant rough outline first (quick border-colour outline), as before
  const s=Math.min(1,MAXDET/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
  const t=document.createElement('canvas');t.width=w;t.height=h;const tc=t.getContext('2d',{willReadFrequently:true});tc.drawImage(src,0,0,w,h);
@@ -1531,7 +1563,7 @@ function oldDetect(quick){setTimeout(()=>{if(!src)return; // scanner closed mean
  if(q){quad=q.q.map(p=>[p[0]/s,p[1]/s]);fitQuad()}else{quad=inset();fitPhoto()}
  status('Looking for the cart…');
  userRot=codeRot=false;rot=q&&q.cut>=0?(q.cut+3)%4:0;if(!(q&&q.cut>=0))longUp();
- draw();render();if(quick){status(q?'Not sure this is a cart. Drag the 4 corners onto it.':'Cart not found. Drag the 4 corners onto it.');return}
+ draw();render();if(quick){status(q?'Not sure this is a cart. Drag the 4 corners onto it.':'Cart not found. Drag the 4 corners onto it.');if(then)then();return}
  const job=++detJob,mySrc=src,snap=JSON.stringify(quad);
  const done=r=>{if(job!==detJob||src!==mySrc||JSON.stringify(quad)!==snap)return; // a new photo, or corners moved by hand meanwhile
   if(!r||!r.cornersPx||r.status==='not_found'){status(q?'Not sure this is a cart. Drag the 4 corners onto it.':'Cart not found. Drag the 4 corners onto it.');return}
@@ -1562,7 +1594,7 @@ const upright=()=>[0,1,2,3].map(i=>quad[(i+rot)%4]);
 // (u,v) in the straightened cart (0..1) -> photo, through the cart's perspective
 function inCart([a,b,c,d]){const x1=b[0]-c[0],x2=d[0]-c[0],y1=b[1]-c[1],y2=d[1]-c[1],sx=a[0]-b[0]-x2,sy=a[1]-b[1]-y2,D=x1*y2-x2*y1,g=(sx*y2-x2*sy)/D,h=(x1*sy-sx*y1)/D;
  return (u,v)=>{const z=g*u+h*v+1;return [0,1].map(k=>((b[k]-a[k]+g*b[k])*u+(d[k]-a[k]+h*d[k])*v+a[k])/z)}}
-function framePath(){const Q=upright(),at=inCart(Q),N=[at(.91,0),at(.91,.051),at(1,.051)],P=N.every(p=>isFinite(p[0]+p[1]))?[Q[0],...N,Q[2],Q[3]]:Q;
+function framePath(Q=upright()){const at=inCart(Q),N=[at(.91,0),at(.91,.051),at(1,.051)],P=N.every(p=>isFinite(p[0]+p[1]))?[Q[0],...N,Q[2],Q[3]]:Q;
  P.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](...p));ctx.closePath()}
 function draw(){if(!src)return;const dpr=window.devicePixelRatio||1;ctx.setTransform(dpr,0,0,dpr,0,0);
  ctx.fillStyle='#c4c2bc';ctx.fillRect(0,0,VW(),VH()); // DMG grey around the photo
@@ -1570,8 +1602,9 @@ function draw(){if(!src)return;const dpr=window.devicePixelRatio||1;ctx.setTrans
  ctx.drawImage(src,0,0);if(!quad)return;
  ctx.save();ctx.beginPath();ctx.rect(0,0,src.width,src.height);ctx.clip();
  ctx.beginPath();ctx.rect(0,0,src.width,src.height);framePath();
- ctx.fillStyle='rgba(15,56,15,.55)';ctx.fill('evenodd');ctx.restore();
- ctx.beginPath();framePath();ctx.lineWidth=2.5/S;ctx.strokeStyle='#9bbc0f';ctx.stroke();
+ ctx.fillStyle=closeUp()?'rgba(15,56,15,.55)':'rgba(15,56,15,.3)';ctx.fill('evenodd');ctx.restore();
+ if(many){ctx.lineJoin='round';many.forEach((m,i)=>{if(i===sel)return;ctx.beginPath();framePath(m.q);ctx.lineWidth=4/S;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.stroke();ctx.lineWidth=2/S;ctx.strokeStyle='#e9e7e2';ctx.stroke()})}
+ ctx.beginPath();framePath();ctx.lineWidth=2.5/S;ctx.strokeStyle='#9bbc0f';ctx.stroke();if(!closeUp())return;
  quad.forEach((p,i)=>{ctx.beginPath();ctx.arc(p[0],p[1],(i===drag?16:13)/S,0,7);ctx.fillStyle='rgba(155,188,15,.3)';ctx.fill();ctx.lineWidth=2.5/S;ctx.strokeStyle='#e8f5b0';ctx.stroke();});
  if(marks)for(const p of marks){if(quad.some(q=>dist(p,q)*S<13))continue;ctx.beginPath();ctx.arc(p[0],p[1],3/S,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=1.5/S;ctx.strokeStyle='#ab2b64';ctx.stroke()}
  if(drag>=0){const p=quad[drag],R=58,Z=3,[lx,ly]=loupePos(...toS(p),R);
@@ -1606,18 +1639,21 @@ const toSrc=c=>[(c[0]-vs.tx)/vs.s,(c[1]-vs.ty)/vs.s];
 function startPinch(){const [a,b]=[...pts.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];pinch={d0:dist(a,b)||1,s0:vs.s,m:toSrc(mid)};pan=null}
 view.addEventListener('pointerdown',e=>{if(!src)return;e.preventDefault();view.setPointerCapture(e.pointerId);const c=local(e);pts.set(e.pointerId,c);
  if(pts.size===2){if(drag>=0)endDrag();startPinch();return}if(pts.size>2)return;
- let k=-1,bd=40;if(quad)quad.forEach((q,i)=>{const d=dist(c,toS(q));if(d<bd){bd=d;k=i}});
+ let k=-1,bd=40;moved=0;down=c;if(quad&&closeUp())quad.forEach((q,i)=>{const d=dist(c,toS(q));if(d<bd){bd=d;k=i}});
  if(k>=0){drag=k;const p=toSrc(c);grab=[quad[k][0]-p[0],quad[k][1]-p[1]];draw();return}
- const now=Date.now();if(now-lastTap<320){quad?fitQuad():fitPhoto();lastTap=0;return}lastTap=now;
+ const now=Date.now();if(many);else if(now-lastTap<320){quad?fitQuad():fitPhoto();lastTap=0;return}else lastTap=now;
  pan={c,tx:vs.tx,ty:vs.ty}});
-view.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const c=local(e);pts.set(e.pointerId,c);
+view.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const c=local(e);pts.set(e.pointerId,c);moved=Math.max(moved,pts.size>1?99:dist(c,down));
  if(drag>=0){const p=toSrc(c),mx=MARGIN*src.width,my=MARGIN*src.height;
   quad[drag]=[Math.max(-mx,Math.min(src.width+mx,p[0]+grab[0])),Math.max(-my,Math.min(src.height+my,p[1]+grab[1]))];draw();return}
  if(pinch&&pts.size>=2){const [a,b]=[...pts.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];vs.s=pinch.s0*dist(a,b)/pinch.d0;clampView();
   vs.tx=mid[0]-pinch.m[0]*vs.s;vs.ty=mid[1]-pinch.m[1]*vs.s;clampView();draw();return}
  if(pan){vs.tx=pan.tx+c[0]-pan.c[0];vs.ty=pan.ty+c[1]-pan.c[1];clampView();draw()}});
 function endDrag(){if(drag<0)return;drag=-1;longUp();draw();render()}
-const up=e=>{pts.delete(e.pointerId);if(drag>=0&&!pts.size)endDrag();
+let moved=0,down=[0,0]; // how far the finger went: a still finger is a tap
+const up=e=>{const c0=pts.get(e.pointerId),tap=many&&quad&&c0&&pts.size===1&&moved<7&&e.type==='pointerup';pts.delete(e.pointerId);
+ if(tap){const p=toSrc(c0);if(drag<0||many.some((m,i)=>i!==sel&&inQ(p,m.q))&&!inQ(p,quad)){drag=-1;pan=null;tapCart(c0);return}}
+ if(drag>=0&&!pts.size)endDrag();
  if(pinch&&pts.size<2){pinch=null;if(pts.size===1){const c=[...pts.values()][0];pan={c,tx:vs.tx,ty:vs.ty}}}
  if(!pts.size)pan=null};
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
@@ -1634,7 +1670,7 @@ for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventLi
 const oc=document.createElement('canvas');oc.width=OW;oc.height=OH;const octx=oc.getContext('2d');
 let wraw=null; // last straightened pixels, before brightness
 function render(read=true){if(!quad)return;const Q=[0,1,2,3].map(i=>quad[(i+rot)%4]);wraw=octx.createImageData(OW,OH);
- warp(srcData,src.width,src.height,Q,OW,OH,wraw.data);out(read)}
+ const S=cutFrom(Q);warp(S.p,S.w,S.h,S.Q,OW,OH,wraw.data);out(read)}
 // Fine adjustment: a tap on the straightened picture shows see-through buttons on it; each tap moves or zooms the picture by NUDGE, holding repeats.
 const NUDGE=.005;let padT=0,padH=0;
 function padShow(v){$('pad').hidden=!(v&&src&&quad);clearTimeout(padH);if(v)padH=setTimeout(padShow,3000,false);else clearInterval(padT)} // hides after 3 s without use
@@ -1658,7 +1694,7 @@ let lumT=0;$('lum').addEventListener('input',()=>{setLum($('lum').value);cancelA
 let lumTap=0;$('lum').addEventListener('pointerup',()=>{const t=Date.now();if(t-lumTap<300&&+$('lum').value){setLum(0);out(false);lumTap=0}else lumTap=t});
 
 $('auto').addEventListener('click',()=>src&&runDetect());
-$('reset').addEventListener('click',()=>{if(!src)return;quad=inset();marks=null;longUp();fitPhoto();render();status('Corners reset. Drag them onto the cart.')});
+$('reset').addEventListener('click',()=>{if(!src)return;quad=inset();marks=null;if(many)many[sel].rs=true;longUp();fitPhoto();render();status('Corners reset. Drag them onto the cart.')});
 // Saving goes through the page's downloads capability (on iPhone it opens the share sheet: choose Save Image).
 // Outside Claude (installed app / GitHub Pages) it uses the iPhone share sheet directly, or a plain download elsewhere.
 const shareSave={save:async({filename,data})=>{const f=new File([data],filename,{type:'image/jpeg'});
@@ -1956,8 +1992,9 @@ function regionBtns(best,all){const l=[...new Set([...best,...all])].filter(c=>a
 function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=false;reading=true;note('Reading the code…');
  const jr=rot,Q=[0,1,2,3].map(i=>quad[(i+jr)%4]),job=++ocrJob,wk=ocrWorker();
  if(wk){wk.onmessage=e=>{if(e.data.id===job)done(e.data.r)};wk.onerror=()=>{ocrW=null;done(null,true)};
-  wk.up.then(()=>{if(job!==ocrJob||!src)return;if(sentVer!==srcVer){const buf=srcData.slice().buffer;wk.postMessage({type:'src',buf,w:src.width,h:src.height},[buf]);sentVer=srcVer}
-   wk.postMessage({type:'read',id:job,Q,ar:zmAR(),turns:marks||userRot?[0]:[0,2,1,3]})})}
+  wk.up.then(()=>{if(job!==ocrJob||!src)return;const C=cutFrom(Q);if(C.cut){wk.postMessage({type:'src',buf:C.p.buffer,w:C.w,h:C.h},[C.p.buffer]);sentVer=-1}
+   else if(sentVer!==srcVer){const buf=srcData.slice().buffer;wk.postMessage({type:'src',buf,w:src.width,h:src.height},[buf]);sentVer=srcVer}
+   wk.postMessage({type:'read',id:job,Q:C.Q,ar:zmAR(),turns:marks||userRot?[0]:[0,2,1,3]})})}
  else setTimeout(()=>{let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(srcData,src.width,src.height,Q,W,H,px,true);const g=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,zmAR())}catch(e){}done(r)},30);
  function done(r,err){if(job!==ocrJob)return; // scanner closed or a new photo meanwhile: not this photo's code
@@ -2048,7 +2085,7 @@ function loadThumbs(root){const ob=root.id==='cGrid'?lazyCat:root.id==='hhL'?laz
 
 // ---- navigation: one screen at a time; the round button opens the scanner (+) and closes it (×) ----
 // Leaving the scanner empties it: next time it opens blank, like the first time.
-function clearScan(){pickN++;showZoom(null);scanEd=null;src=null;srcData=null;quad=marks=null;padShow(false);rot=0;lastBlob=null;manual=false;ocrJob++;srcVer++;reading=false;pending=false;clearTimeout(rcT);ownAsk=null;
+function clearScan(){pickN++;showZoom(null);scanEd=null;src=null;srcData=null;quad=marks=null;many=big=srcFile=null;detJob++;padShow(false);rot=0;lastBlob=null;manual=false;ocrJob++;srcVer++;reading=false;pending=false;clearTimeout(rcT);ownAsk=null;
  view.style.display='none';$('empty').style.display='';for(const id of ['auto','reset','flip','save','lum'])$(id).disabled=true;setLum(0);wraw=null;
  if(outURL){URL.revokeObjectURL(outURL);outURL=null}$('outImg').src=PLACE;$('outMeta').innerHTML=`<b>${OW}×${OH}</b> · –`;
  $('code').value='';codeChanged();status('')}
@@ -2091,7 +2128,7 @@ function refresh(){if(cur==='home')drawHome();else if(cur==='cat')drawCat();else
 
 // ---- Lot check ----
 // Lot finder: looks at the photo in overlapping squares, big to small, with the app's own cart finder.
-// img = {data RGBA, width, height}. Returns [{q:[TL,TR,BR,BL], s:score}] in photo pixels.
+// img = {data RGBA, width, height}. Returns [{q:[TL,TR,BR,BL], s:score, P:points used}] in photo pixels. cfg.first = a cart already found: only its size is searched.
 function findLot(F,img,say,cfg){
  const {look,frame,un,sq,quad,hom,ap,EDGE}=F,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),W=img.width,H=img.height,L=Math.max(W,H),MIN=(cfg&&cfg.min)||8.5;
  const a=.5-.38/1.14,c=.5+.38/1.14,B=[[a,.12],[c,.12],[c,.88],[a,.88]],out=[];let looks=0;
@@ -2102,7 +2139,7 @@ function findLot(F,img,say,cfg){
  function add(v){for(let k=0;k<2;k++){looks++;const f=frame(look(img,un(hom(B,quad(v.H)))),.03);if(!f.H||f.s<v.s-2.5)break;v=f}
   const q=EDGE.map(p=>ap(v.H,p)),w=size(q),h=tall(q),m=mid(q);if(v.s<MIN||w<70||h/w<.85||h/w>1.6||m[0]<0||m[1]<0||m[0]>W||m[1]>H)return 0;
   for(let i=out.length;i--;){const o=out[i],mo=mid(o.q);if(D(m,mo)<.55*Math.max(w,size(o.q))||inside(m,o.q)||inside(mo,q)){if(o.s>=v.s)return 0;out.splice(i,1)}}
-  out.push({q,s:v.s,w});return 1}
+  out.push({q,s:v.s,w,P:v.P.filter((p,i)=>v.g[i])});return 1}
  const pass=(l,rots)=>{let n=0;const sx=Math.max(1,Math.ceil((W-.55*l)/(.38*l))),sy=Math.max(1,Math.ceil((H-.55*l)/(.38*l)));
   for(let j=0;j<sy;j++)for(let i=0;i<sx;i++){const cx=sx>1?.3*l+(W-.6*l)*i/(sx-1):W/2,cy=sy>1?.3*l+(H-.6*l)*j/(sy-1):H/2;
    if(out.some(o=>inside([cx,cy],o.q)))continue; // a cart is already known here
@@ -2111,9 +2148,11 @@ function findLot(F,img,say,cfg){
  // tile sizes: the cart should fill a good part of the square
  const S=[];for(let l=L;l>=Math.max(150,L/9);l*=.72)S.push(l);
  const all=[0,1,2,3],med=()=>out.map(o=>o.w).sort((p,q)=>p-q)[out.length>>1];
- for(const l of S){if(out.length>2&&l<1.5*med())break;pass(l,[0])} // smaller squares can't hold a cart of this lot
+ if(cfg&&cfg.first)out.push({...cfg.first,w:size(cfg.first.q)});
+ else for(const l of S){if(out.length>2&&l<1.5*med())break;pass(l,[0])} // smaller squares can't hold a cart of this lot
  // usual cart size known now: one careful pass at that size, all four directions, over what is still empty
- if(out.length){pass(med()*1.7,all)}
+ if(cfg&&cfg.first){pass(med()*1.7,[0]);pass(med()*1.7,[1,2,3])} // upright ones first: they show sooner
+ else if(out.length){pass(med()*1.7,all)}
  else for(const l of S.slice(0,5))pass(l,all);
  out.looks=looks;return out.sort((p,q)=>{const a=mid(p.q),b=mid(q.q);return a[1]-b[1]||a[0]-b[0]})}
 // Reads the code of one cart (same steps as the app's scanner). S = {p,w,h} full-size photo.
