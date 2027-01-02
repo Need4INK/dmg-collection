@@ -102,7 +102,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .cartshape{filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
 .out img{width:100%;display:block;background:#000}
 /* On-screen only: DMG cart outline (step notch top right, 8.6% x 4.7%, smooth rounded corners) with a darker grey edge. The saved photo stays a plain rectangle. */
-.frame,.out img,.cart,.cart img{clip-path:polygon(0% 3.85%,0.09% 3.1%,0.34% 2.37%,0.75% 1.71%,1.3% 1.13%,1.97% 0.65%,2.73% 0.29%,3.57% 0.07%,4.43% 0%,90.13% 0%,90.62% 0.08%,91.03% 0.32%,91.3% 0.68%,91.4% 1.1%,91.4% 3.6%,91.5% 4.02%,91.77% 4.38%,92.18% 4.62%,92.67% 4.7%,98.73% 4.7%,99.22% 4.78%,99.63% 5.02%,99.9% 5.38%,100% 5.8%,100% 96.15%,99.91% 96.9%,99.66% 97.63%,99.25% 98.29%,98.7% 98.87%,98.03% 99.35%,97.27% 99.71%,96.43% 99.93%,95.57% 100%,4.43% 100%,3.57% 99.93%,2.73% 99.71%,1.97% 99.35%,1.3% 98.87%,0.75% 98.29%,0.34% 97.63%,0.09% 96.9%,0% 96.15%)}
+.frame,.out img,.cart,.cart img,.li canvas,#lP{clip-path:polygon(0% 3.85%,0.09% 3.1%,0.34% 2.37%,0.75% 1.71%,1.3% 1.13%,1.97% 0.65%,2.73% 0.29%,3.57% 0.07%,4.43% 0%,90.13% 0%,90.62% 0.08%,91.03% 0.32%,91.3% 0.68%,91.4% 1.1%,91.4% 3.6%,91.5% 4.02%,91.77% 4.38%,92.18% 4.62%,92.67% 4.7%,98.73% 4.7%,99.22% 4.78%,99.63% 5.02%,99.9% 5.38%,100% 5.8%,100% 96.15%,99.91% 96.9%,99.66% 97.63%,99.25% 98.29%,98.7% 98.87%,98.03% 99.35%,97.27% 99.71%,96.43% 99.93%,95.57% 100%,4.43% 100%,3.57% 99.93%,2.73% 99.71%,1.97% 99.35%,1.3% 98.87%,0.75% 98.29%,0.34% 97.63%,0.09% 96.9%,0% 96.15%)}
 .frame{background:#5d5a63;padding:4px}
 .meta{font-size:14px;color:var(--soft)}
 .meta b{color:var(--ink);font-weight:600}
@@ -391,22 +391,23 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 #pad button{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;padding:3px;border:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #pad svg{display:block;box-sizing:border-box;width:32px;height:32px;padding:8px;border-radius:50%;background:rgba(18,16,22,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}#pad button:active svg{background:rgba(171,43,100,.85)}
 /* Lot check (v175): lens with a wide window, list or one cart under it, tabs beside the + button. Pink = missing, dimmed + green tick = owned, orange ? = unread. */
-#lt .ll{flex:none;position:relative;container-type:inline-size;background:#7c7482;border-radius:10px 10px 30px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.18);height:min(calc(var(--H) * .5),420px)}
-#lt .lw{position:absolute;inset:calc(6.5cqw + 11px) 3.8% 16px;background:var(--screen);overflow:hidden;border-radius:2px 2px 16px 2px;display:grid;place-items:center}
+#lt .ll{flex:none;position:relative;container-type:inline-size;background:#7c7482;border-radius:10px 10px 30px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.18);height:min(calc(var(--H) * .5 - 8px),412px);margin-top:27px}#lt .bband{top:3cqw;height:3.5cqw}#lt .brow{gap:2.3cqw}#lt .bcap{font-size:4.43cqw}
+#lt .lw{position:absolute;inset:8.3cqw 3.8% 12.7px;background:var(--screen);overflow:hidden;border-radius:0 0 17px 0;display:grid;place-items:center}
 #lv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#lE{position:relative}
 #lt .card{padding:8px 14px 4px;gap:4px}.ln{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ln .btn{padding:0 6px;white-space:nowrap}
 .lp{grid-column:span 2;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0 4px 0 8px;font-size:13px;line-height:16px;color:#a9a4b0;white-space:nowrap}.lp span{min-height:16px;overflow:hidden;text-overflow:ellipsis}
 .lp i{display:block;height:4px;border-radius:2px;background:#2a2730;overflow:hidden}.lp b{display:block;height:100%;width:0;border-radius:2px;background:#f5a623}.lp[data-s=find] b{width:30%;animation:lfind 1.2s ease-in-out infinite alternate}.lp[data-s=done] b{background:var(--lcd)}@keyframes lfind{to{transform:translateX(234%)}}
 #lL,#lD{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .li{width:100%;height:52px;display:flex;align-items:center;gap:12px;background:none;border:0;border-top:1px solid #2a2730;padding:0;text-align:left;color:#e8e6ea}.li:first-child{border-top:0}
-.li canvas{flex:none;width:36px;height:41px;border-radius:3px;background:#5d5a63}.li span{flex:1;min-width:0}.li b,.li small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li b{font:600 14px/18px Inter,system-ui,sans-serif}.li small{font:400 12px/16px Inter,system-ui,sans-serif;color:#a9a4b0}
-#lD{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-content:start}#lD[hidden]{display:none}#lP{width:84px;height:98px;border-radius:5px;background:#5d5a63}
-.lt{display:flex;flex-direction:column;gap:5px;align-items:flex-start}#lT{border:0;background:none;padding:0;color:#e8e6ea;text-align:left;font:700 18px/1.15 Jost,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#lO{font-weight:600;font-size:12px}#lO.miss{color:#ff6fa8}#lO.own{color:var(--lcd)}#lO.q{color:#f5a623}#lZ{width:100%;height:30px;border-radius:8px;background:#26232a}
-.lr{grid-column:1/-1;display:grid}#lC{width:100%;height:42px;border-radius:10px;border:1px solid #3a3640;background:var(--bg);color:#e8e6ea;padding:0 12px;font:400 16px Inter,system-ui,sans-serif}
+.li canvas{flex:none;width:39px;height:45px;background:#5d5a63}.li span{flex:1;min-width:0}.li b,.li small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li b{font:600 13px/17px Inter,system-ui,sans-serif}.li small{font:400 12px/16px Inter,system-ui,sans-serif;color:#a9a4b0}
+#lD{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-content:start}#lD[hidden]{display:none}#lP{width:84px;height:98px;background:#5d5a63}
+.lt{display:flex;flex-direction:column;gap:5px;align-items:flex-start}#lT{border:0;background:none;padding:0;color:#e8e6ea;text-align:left;font:700 17px/1.25 Inter,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lO{font-weight:600;font-size:13px}#lO.miss{color:#ff6fa8}#lO.own{color:var(--lcd)}#lO.q{color:#f5a623}#lZ{width:100%;height:30px;border-radius:8px;background:#26232a}
+.lr{grid-column:1/-1;display:grid}#lC{width:100%;height:44px;border-radius:10px;border:1px solid #3a3640;background:var(--bg);color:#e8e6ea;padding:0 12px;font:400 16px Inter,system-ui,sans-serif}
 #lC:focus{outline:2px solid var(--lcd);outline-offset:-2px}#lC.dmg{font:600 17px ui-monospace,Menlo,monospace}#lC.bad{border-color:#d0453a;box-shadow:0 0 0 1px #d0453a}#lG small{font:600 12px ui-monospace,Menlo,monospace;color:#a9a4b0;margin-left:8px}
 #lG{grid-column:1/-1;display:flex;flex-direction:column;gap:4px}#lG button{min-height:38px;border:0;border-radius:9px;background:#2a2730;color:#e8e6ea;padding:4px 12px;text-align:left;font:600 14px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lSeg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#lSeg button{height:44px}
+#lSeg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#lSeg button{height:44px}#lL .hhn{margin:0}#lG:empty{display:none}
+@media(max-height:700px){#lt .ll{margin-bottom:-6px}#lt .ln{margin-bottom:-6px}#lt .ln .btn{min-height:40px}}
 .rgp{display:flex;flex-wrap:wrap;gap:6px}.rgp .btn,#lG .rgp .btn{flex:none;min-width:53px;min-height:30px;padding:0 8px;border:1px solid #3a3640;box-shadow:none;border-radius:15px;background:none;text-align:center;font:600 14px ui-monospace,Menlo,monospace}
 </style>
 </head>
@@ -419,7 +420,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
     <i class="bband bst brs" aria-hidden="true"></i>
     <button class="bkb" id="toBk" aria-label="Backup"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4a1 1 0 0 1 1-1h11.5L19 6.5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M7 3v5h7V3M6.5 19v-6h9v6"/></svg></button>
     <button class="bkb stb" id="toSt" aria-label="Stats"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4.2A7.6 7.6 0 1 0 17.8 12.5H9.5z"/><path d="M13 2.8v6.2h6.2A6.4 6.4 0 0 0 13 2.8z"/></svg></button>
-    <button class="bkb htb" id="toLt" aria-label="Lot check"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h6v6.8H3zM13 3.5h6v6.8h-6zM3 13.2h6V20H3z"/><path d="M12.6 16.8l2.5 2.6 4.7-5.4" stroke-linecap="round" stroke-width="2.4"/></svg></button>
+    <button class="bkb htb" id="toLt" aria-label="Lot scanner"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h6v6.8H3zM13 3.5h6v6.8h-6zM3 13.2h6V20H3z"/><path d="M12.6 16.8l2.5 2.6 4.7-5.4" stroke-linecap="round" stroke-width="2.4"/></svg></button>
     <button class="tip1" id="tip1" hidden>Back up or restore your collection here</button>
     <div class="bnr">
       <div class="ring" id="hRing"><span id="hPct">0%</span></div>
@@ -525,8 +526,8 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 
 <!-- Lot check: one photo of many carts, compared with the collection -->
 <div class="scr app" id="lt">
-  <div class="ll"><div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">LOT CHECK</span></div><i class="bband bst brs" aria-hidden="true"></i>
-    <div class="lw"><canvas id="lv" role="img" aria-label="Lot photo with each cart marked"></canvas><div class="empty" id="lE"><label class="btn lcd" for="lF">Choose a lot photo</label><p>Labels up · sharp · full size</p></div></div></div>
+  <div class="ll"><div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">DMG LOT SCANNER</span></div><i class="bband bst brs" aria-hidden="true"></i>
+    <div class="lw"><canvas id="lv" role="img" aria-label="Lot photo with each cart marked"></canvas><div class="empty" id="lE"><label class="btn lcd" for="lF">Take or choose a photo</label><p>Many carts · labels up · full size</p></div></div></div>
   <div class="ln"><label class="btn a" for="lF">New photo</label><div class="lp" id="lB" data-s=""><span id="lS"></span><i><b></b></i></div></div>
   <div class="card grow"><div id="lL"></div>
     <div id="lD" hidden><canvas id="lP" width="288" height="336"></canvas><div class="lt"><button id="lT"></button><span id="lO"></span><canvas id="lZ"></canvas></div><div class="lr"><input id="lC" placeholder="Type the title or DMG code" aria-label="Title or label code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div><div id="lG"></div></div></div>
@@ -2182,7 +2183,7 @@ function lotGot(e){const d=e.data;if(d.job!==LT.job||!LT.src)return;if(d.err)ret
  c.z=r&&r.zoom;c.done=1;lotNext(LT.w.indexOf(e.target));drawLot();if(LT.sel===d.i){if(c.hand)lotZoom(c);else lotDetail()}}
 function lotCut(c){const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]),x=Math.max(0,Math.floor(Math.min(...xs))-4),y=Math.max(0,Math.floor(Math.min(...ys))-4),s=LT.src.c,
   m=s.getContext('2d',{willReadFrequently:true}).getImageData(x,y,Math.min(s.width,Math.ceil(Math.max(...xs))+4)-x,Math.min(s.height,Math.ceil(Math.max(...ys))+4)-y);return {m,Q:c.q.map(p=>[p[0]-x,p[1]-y])}}
-function lotNext(w){const i=LT.c.findIndex(c=>!c.sent);if(i<0)return;LT.c[i].sent=1;const {m,Q}=lotCut(LT.c[i]);LT.w[w].postMessage({job:LT.job,i,S:{p:m.data,w:m.width,h:m.height},Q,ar:6},[m.data.buffer])}
+function lotNext(w){const i=LT.c.findIndex(c=>!c.sent);if(i<0)return;LT.c[i].sent=1;const {m,Q}=lotCut(LT.c[i]);LT.w[w].postMessage({job:LT.job,i,S:{p:m.data,w:m.width,h:m.height},Q,ar:($('lt').clientWidth-166)/30},[m.data.buffer])}
 function lotPic(c){const {m,Q}=lotCut(c),o=new ImageData(192,224),k=document.createElement('canvas');warp(m.data,m.width,m.height,Q,192,224,o.data);k.width=192;k.height=224;k.getContext('2d').putImageData(o,0,0);return k}
 $('lF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lotClear();LT.busy='Finding carts…';drawLot();const job=LT.job,url=URL.createObjectURL(f),im=new Image();
  im.onerror=()=>{URL.revokeObjectURL(url);if(job===LT.job)lotFail('Could not open this photo')};
@@ -2194,7 +2195,7 @@ $('lF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='
 // Photo: pan, pinch, tap a cart
 function lotBox(a,b,c,d,p){const v=$('lv'),W=v.clientWidth,H=v.clientHeight,V=LT.V;V.s=Math.min((W-2*p)/(c-a),(H-2*p)/(d-b));V.x=W/2-V.s*(a+c)/2;V.y=H/2-V.s*(b+d)/2}
 function lotFit(){if(LT.src)lotBox(0,0,LT.src.c.width,LT.src.c.height,0)}
-function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v.getContext('2d'),V=LT.V;v.width=Math.round(v.clientWidth*d);v.height=Math.round(v.clientHeight*d);if(!LT.src)return;
+function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v.getContext('2d'),V=LT.V;v.width=Math.round(v.clientWidth*d);v.height=Math.round(v.clientHeight*d);if(!LT.src)return;g.fillStyle='#c4c2bc';g.fillRect(0,0,v.width,v.height);
  g.setTransform(d*V.s,0,0,d*V.s,d*V.x,d*V.y);g.imageSmoothingQuality='high';g.drawImage(LT.src.c,0,0);g.lineJoin='round';
  // Drawn from least to most important, so where carts touch the missing outlines stay on top (only the opened cart's white one is above them).
  const rank=i=>i===LT.sel?4:['own','','q','miss'].indexOf(lotSt(LT.c[i]));
@@ -2218,7 +2219,7 @@ function drawLot(){if(cur!=='lt')return;lotPaint();const S=LT.c.map(lotSt),n=s=>
  $('lS').textContent=LT.busy||(!LT.src?'':wait?`Reading ${S.length-wait} / ${S.length}`:`${S.length} cart${S.length===1?'':'s'}`);
  for(const b of $('lSeg').children){b.lastElementChild.textContent=LT.src?n(b.dataset.l):'';b.classList.toggle('on',b.dataset.l===LT.tab)}$('lL').hidden=sel;$('lD').hidden=!sel;if(sel)return;
  const L=$('lL'),y=L.scrollTop;L.innerHTML=LT.c.map((c,i)=>{if(S[i]!==LT.tab)return '';const g=lotG(c),m=gameIndex(c.s[0]||'');return `<button class="li" data-i="${i}"><canvas width="108" height="123"></canvas><span><b>${esc(g!==undefined?GAMES[g][0]:m!==undefined?GAMES[m][0]+'?':'Not read')}</b><small>${esc(c.code||(g!==undefined?'Picked by title':'Tap to pick the game'))}</small></span></button>`}).join('')
-  ||(LT.src&&!LT.busy&&!wait?`<p class="hhn">${{miss:'Nothing missing in this lot',own:'No owned games in this lot',q:'Every cart was read'}[LT.tab]}</p>`:'');
+  ||(LT.src&&!LT.busy&&!wait?`<p class="hhn">${{miss:'Nothing missing in this lot',own:'No owned games in this lot',q:'Every cart was read'}[LT.tab]}</p>`:LT.src||LT.busy?'':'<p class="hhn">No carts yet</p>');
  for(const b of L.querySelectorAll('.li'))lotPut(b.firstElementChild,LT.c[b.dataset.i].pic);L.scrollTop=y}
 function lotPut(k,p){const g=k.getContext('2d');g.imageSmoothingQuality='high';if(p)g.drawImage(p,0,0,k.width,k.height)}
 function lotHead(c){const s=lotSt(c),g=lotG(c);$('lT').textContent=g!==undefined?GAMES[g][0]+' ›':CODE_RE.test(c.code)?'Not in your list':'Which game is this?';$('lO').className=s;$('lO').textContent={miss:'Missing',own:'Owned',q:'Unread'}[s]||'Reading…'}
@@ -2226,7 +2227,7 @@ function lotHead(c){const s=lotSt(c),g=lotG(c);$('lT').textContent=g!==undefined
 function lotStrip(c){if(c.strip)return c.strip;const {m,Q}=lotCut(c),at=inCart(Q),[a,b,s,e]=LSTRIP,w=900,h=126,p=new Uint8ClampedArray(w*h*4);warp(m.data,m.width,m.height,[at(b,s),at(b,e),at(a,e),at(a,s)],w,h,p);return c.strip={w,h,p}}
 const LSTRIP=[.143,.199,.25,.585];
 function lotZoom(c){const z=$('lZ'),s=c.z||lotStrip(c),t=document.createElement('canvas'),x=z.getContext('2d');t.width=s.w;t.height=s.h;t.getContext('2d').putImageData(new ImageData(s.p,s.w,s.h),0,0);
- z.width=z.clientWidth*3;z.height=z.clientHeight*3;const k=Math.min(z.width/t.width,z.height/t.height);x.imageSmoothingQuality='high';x.drawImage(t,(z.width-t.width*k)/2,(z.height-t.height*k)/2,t.width*k,t.height*k)}
+ z.width=z.clientWidth*3;z.height=z.clientHeight*3;const k=Math.max(z.width/t.width,z.height/t.height);x.imageSmoothingQuality='high';x.drawImage(t,(z.width-t.width*k)/2,(z.height-t.height*k)/2,t.width*k,t.height*k)}
 function lotDetail(){const c=LT.c[LT.sel];lotPut($('lP'),c.pic);lotHead(c);lotZoom(c);$('lC').value=c.code;lotType()}
 const lotIsCode=()=>/^DMG/i.test($('lC').value);
 function lotType(){const el=$('lC'),code=lotIsCode();el.classList.toggle('dmg',code);if(code)return lotCode();el.classList.remove('bad');lotTitle()}
