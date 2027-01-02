@@ -1,5 +1,5 @@
 // Keeps the app working offline. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'v180';
+const VERSION = 'v181';
 // The 512px icons are only needed while installing, so they are not stored.
 const FILES = ['./', 'index.html', 'data.js', 'finder.js', 'reader.js', 'manifest.webmanifest',
   'icons/dmgdb6-180.png', 'icons/dmgdb6-192.png', 'icons/dmgdb6-maskable-192.png', 'icons/link-yt.png', 'icons/link-gbdb.png',

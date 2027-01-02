@@ -2034,15 +2034,17 @@ function cartHTML(i,cls='',dot){const own=OWN_GAMES.has(i),pc=own&&photoCode(i),
  const fc=!own&&cs.find(c=>PHOTOS.has(c)); // not owned but a variant has a photo: shown faded (catalog only)
  if(fc)return `<span class="cw${rr}"><span class="cart fade"><img alt="" data-c="${fc}" src="${PLACE}"></span></span>`;
  return own?`<span class="cw${rr}"><span class="cart"><img alt="" ${pc?`data-c="${pc}" src="${PLACE}"`:`src="${PLACE}"`}></span></span>`:`<span class="ghost${rr}"></span>`}
-// Photos load when their tile scrolls into view.
-const lazy=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const im=e.target;lazy.unobserve(im);
- thumbURL(im.dataset.c).then(u=>{if(!im.isConnected)return;im.src=u;if($('cGrid').contains(im))far.observe(im)})}},{rootMargin:'300px'});
+// Photos load just before their tile scrolls into view: one screen ahead, the ones nearest to the middle first.
+// Each list needs its own observer: a margin only reaches past the edge of the list that is the observer's root.
+const mid=b=>b?b.top+b.height/2:0,lazyIn=root=>new IntersectionObserver((es,ob)=>{const d=e=>Math.abs(mid(e.boundingClientRect)-mid(e.rootBounds));for(const e of es.filter(e=>e.isIntersecting).sort((a,b)=>d(a)-d(b))){const im=e.target;ob.unobserve(im);
+ thumbURL(im.dataset.c).then(u=>{if(!im.isConnected)return;im.src=u;if($('cGrid').contains(im))far.observe(im)})}},{root,rootMargin:root?'100% 0px':'300px'}),
+ lazyCat=lazyIn($('cGrid')),lazyHunt=lazyIn($('hhL')),lazyPage=lazyIn(null);
 // Catalog photos more than ~3 screens away are let go (less memory) and load again when scrolled back to.
 const far=new IntersectionObserver(es=>{for(const e of es){const im=e.target;
  if(!im.isConnected){far.unobserve(im);continue}
  if(e.isIntersecting||!e.rootBounds||!e.rootBounds.height||cur!=='cat'||im.closest('[hidden]'))continue; // catalog hidden or tile filtered out: keep
- far.unobserve(im);im.src=PLACE;const c=im.dataset.c;if(THUMB.has(c)){URL.revokeObjectURL(THUMB.get(c));THUMB.delete(c)}lazy.observe(im)}},{root:$('cGrid'),rootMargin:'300% 0px'});
-function loadThumbs(root){root.querySelectorAll('img[data-c]').forEach(im=>lazy.observe(im))}
+ far.unobserve(im);im.src=PLACE;const c=im.dataset.c;if(THUMB.has(c)){URL.revokeObjectURL(THUMB.get(c));THUMB.delete(c)}lazyCat.observe(im)}},{root:$('cGrid'),rootMargin:'300% 0px'});
+function loadThumbs(root){const ob=root.id==='cGrid'?lazyCat:root.id==='hhL'?lazyHunt:lazyPage;root.querySelectorAll('img[data-c]').forEach(im=>ob.observe(im))}
 
 // ---- navigation: one screen at a time; the round button opens the scanner (+) and closes it (×) ----
 // Leaving the scanner empties it: next time it opens blank, like the first time.
@@ -2329,7 +2331,7 @@ new ResizeObserver(()=>{if(cur==='home')drawGrid()}).observe($('hWrap'));
 // ---- Catalog ----
 let built=false;
 function buildCat(){const g=$('cGrid');g.innerHTML=GAMES.map((x,i)=>`<button class="tile" data-g="${i}"></button>`).join('')+'<button class="tile new" id="cNew"><span class="cw">+</span><span class="nm">Add new cart</span></button>';built=true;dirty=true}
-function fillTile(t){const i=+t.dataset.g,own=OWN_GAMES.has(i);t.querySelectorAll('img').forEach(im=>{lazy.unobserve(im);far.unobserve(im)});t.classList.toggle('miss',!own);
+function fillTile(t){const i=+t.dataset.g,own=OWN_GAMES.has(i);t.querySelectorAll('img').forEach(im=>{lazyCat.unobserve(im);far.unobserve(im)});t.classList.toggle('miss',!own);
  t.innerHTML=cartHTML(i,'',true)+`<span class="nm">${esc(GAMES[i][0])}</span>`}
 function drawCat(){if(!built)buildCat();const g=$('cGrid');
  if(dirty){g.querySelectorAll('.tile[data-g]').forEach(fillTile);dirty=false;loadThumbs(g)}
@@ -2573,12 +2575,14 @@ function bkBtns(ask,off){$('bIn').textContent=ask?'Cancel':'Import';$('bEx').tex
 function drawPh(){let g=0,v=0,V=0;for(const G of GAMES){let h=0;for(const c of G[1]){V++;if(PHOTOS.has(c)){v++;h=1}}g+=h}
  const f=n=>String(n),m=(l,a,b)=>`<div class="pm"><div class="pmt"><b><svg viewBox="2 3.5 20 16.5" width="13" height="10.7" aria-hidden="true"><path fill="#1a181d" d="${CAMB}"/><circle cx="12" cy="13" r="3.6" fill="#9bbc0f"/></svg>${l}</b><span>${f(a)}<i>/${f(b)}</i></span></div><div class="pmb"><s style="width:${b?a/b*100:0}%"></s></div></div>`;
  $('bPh').innerHTML=m('GAMES',g,GAMES.length)+m('VARIANTS',v,V)}
+const BKSTEP=12;
 async function drawBackup(msg){drawPh();if(bkBusy)return;const job=++bkJob;bkPend=null;bkZip=null;bkBtns(false);$('bEx').disabled=true;
  bkShow(OWN_CODES.size,PHOTOS.size,0,'Preparing…');drawDel();
- let kq=null;const got=await idbX('readonly',s=>{kq=s.getAllKeys();return s.getAll()}),files=[],ph={};let lost=0;if(job!==bkJob)return;
- if(!got.ok){$('bT').textContent="Can't read photos, reopen app";return} // never offer a backup without its photos
- const keys=kq.result,recs=got.out;
- for(let k=0;k<keys.length;k++){if(job!==bkJob)return;const r=recs[k];try{files.push({name:`photos/${keys[k]}.jpg`,data:new Uint8Array(await r.full.arrayBuffer())});ph[keys[k]]=r.t||0}catch(e){lost++}}
+ // Read in small steps, so photos on other screens never wait behind it; leaving the page stops it.
+ const files=[],ph={},bad=()=>{$('bT').textContent="Can't read photos, reopen app"},ks=await idbX('readonly',s=>s.getAllKeys());let lost=0;if(job!==bkJob)return;
+ if(!ks.ok)return bad(); // never offer a backup without its photos
+ for(let k=0;k<ks.out.length;k+=BKSTEP){const keys=ks.out.slice(k,k+BKSTEP),q=[],got=await idbX('readonly',s=>{q.length=0;for(const c of keys)q.push(s.get(c))});if(job!==bkJob)return;if(!got.ok)return bad();
+  for(let j=0;j<keys.length;j++){const r=q[j].result;if(!r)continue;try{files.push({name:`photos/${keys[j]}.jpg`,data:new Uint8Array(await r.full.arrayBuffer())});ph[keys[j]]=r.t||0}catch(e){lost++}if(job!==bkJob)return}}
  if(job!==bkJob||cur!=='bk')return;
  files.unshift({name:'collection.json',data:new TextEncoder().encode(JSON.stringify({dmgdb:1,exported:new Date().toISOString(),mods:MODS,games:GAMES,owned:[...OWN_CODES],recent:recentList(),notes:NOTES,rare:[...RARE],hunt:HUNT,photos:ph}))});
  bkZip=zipBlob(files);bkN=files.length-1;bkShow(OWN_CODES.size,files.length-1,bkZip.size,lost?`${lost} photo${lost===1?'':'s'} can't be read`:msg||bkStamp());$('bEx').disabled=false}
