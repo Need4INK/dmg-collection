@@ -407,6 +407,7 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
 #lC:focus{outline:2px solid var(--lcd);outline-offset:-2px}#lC.dmg{font:600 17px ui-monospace,Menlo,monospace}#lC.bad{border-color:#d0453a;box-shadow:0 0 0 1px #d0453a}#lG small{font:600 12px ui-monospace,Menlo,monospace;color:#a9a4b0;margin-left:8px}
 #lG{grid-column:1/-1;display:flex;flex-direction:column;gap:4px}#lG button{min-height:38px;border:0;border-radius:9px;background:#2a2730;color:#e8e6ea;padding:4px 12px;text-align:left;font:600 14px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lSeg{grid-template-columns:repeat(3,1fr);margin-right:66px;height:52px;border-radius:14px}#lSeg button{height:44px}
+.rgp{display:flex;flex-wrap:wrap;gap:6px}.rgp .btn,#lG .rgp .btn{flex:none;min-width:53px;min-height:30px;padding:0 8px;border:1px solid #3a3640;box-shadow:none;border-radius:15px;background:none;text-align:center;font:600 14px ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -1934,20 +1935,29 @@ function stripRead(OCR,S,Q,r0,ar){const M=homog([[0,0],[1,0],[1,1],[0,1]],Q),at=
    for(let i=0;i<w*h;i++)g[i]=Math.min(255,Math.max(0,2.2*g[i]-1.2*b[i]))}
   const r=OCR.read(Uint8Array.from(g),w,h);if(!r)continue;r.zoom=codeZoom(px,w,h,r,ar);if(!best||!!r.known>!!best.known||!!r.known===!!best.known&&r.score>best.score)best=r}
  return best&&(best.known||!r0)?best:r0}
+// Label reader (reader.js: trained code reader + label art, one shared readLabel()): loaded by the scanner's worker and by Lot check's workers.
+// Where it can't start (before iOS 16.4) the older reader (OCR) does the work.
+let rdURL=null;const readerURL=()=>rdURL||(rdURL=fetch('reader.js').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>URL.createObjectURL(new Blob([t],{type:'text/javascript'}))).catch(()=>{rdURL=null;return null})),
+ gameCodes=()=>GAMES.map(g=>g[1]);
 function ocrWorker(){if(ocrW)return ocrW;try{
- const js=`const DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});${homog.toString()}${warp.toString()}let S=null;
-onmessage=e=>{const d=e.data;if(d.type==='codes'){OCR.setCodes(d.codes);return}
+ const js=`const DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});${homog.toString()}${warp.toString()}let S=null,RD=null;
+onmessage=e=>{const d=e.data;if(d.type==='codes'){OCR.setCodes(d.codes);if(RD)RD.setGames(d.games);return}
+ if(d.type==='rd'){try{importScripts(d.u);RD=makeReader(READ,d.games)}catch(x){RD=null}return}
  if(d.type==='src'){S={p:new Uint8ClampedArray(d.buf),w:d.w,h:d.h};return}
- let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,d.Q,W,H,px,true);const g=new Uint8Array(W*H);
+ let r=null;if(RD)try{r=readLabel(RD,S,d.Q,d.ar,d.turns,warp,codeZoom);postMessage({id:d.id,r});return}catch(x){}
+ try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,d.Q,W,H,px,true);const g=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,d.ar);if(!r||!r.known)r=stripRead(OCR,S,d.Q,r,d.ar)}catch(x){}
  postMessage({id:d.id,r:r&&{code:r.code,known:!!r.known,orient:r.orient,cands:r.cands||null,zoom:r.zoom||null}})};`+codeZoom.toString()+';'+stripRead.toString();
- ocrW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})));sentVer=-1}catch(e){ocrW=null}return ocrW}
-function syncCodes(){if(ocrW)ocrW.postMessage({type:'codes',codes:ALL_CODES.slice()})} // games or codes changed while the reader is already running
+ ocrW=new Worker(URL.createObjectURL(new Blob([js],{type:'text/javascript'})));sentVer=-1;const w=ocrW;w.up=readerURL().then(u=>{if(u)w.postMessage({type:'rd',u,games:gameCodes()})})}catch(e){ocrW=null}return ocrW}
+function syncCodes(){if(ocrW)ocrW.postMessage({type:'codes',codes:ALL_CODES.slice(),games:gameCodes()})} // games or codes changed while the reader is already running
+// Game known by its label art, code not readable: one small button per variant, likeliest first (the region; with the ID when a region occurs twice).
+function regionBtns(best,all){const l=[...new Set([...best,...all])].filter(c=>all.includes(c)).slice(0,14),rg=c=>c.slice(-3),n=c=>l.filter(x=>rg(x)===rg(c)).length>1;
+ return '<div class="rgp">'+l.map(c=>`<button class="btn" data-c="${esc(c)}" data-t="${esc(c)}">${esc(n(c)?c.slice(4):rg(c))}</button>`).join('')+'</div>'}
 function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=false;reading=true;note('Reading the code…');
  const jr=rot,Q=[0,1,2,3].map(i=>quad[(i+jr)%4]),job=++ocrJob,wk=ocrWorker();
  if(wk){wk.onmessage=e=>{if(e.data.id===job)done(e.data.r)};wk.onerror=()=>{ocrW=null;done(null,true)};
-  if(sentVer!==srcVer){const buf=srcData.slice().buffer;wk.postMessage({type:'src',buf,w:src.width,h:src.height},[buf]);sentVer=srcVer}
-  wk.postMessage({type:'read',id:job,Q,ar:zmAR()})}
+  wk.up.then(()=>{if(job!==ocrJob||!src)return;if(sentVer!==srcVer){const buf=srcData.slice().buffer;wk.postMessage({type:'src',buf,w:src.width,h:src.height},[buf]);sentVer=srcVer}
+   wk.postMessage({type:'read',id:job,Q,ar:zmAR(),turns:marks||userRot?[0]:[0,2,1,3]})})}
  else setTimeout(()=>{let r=null;try{const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(srcData,src.width,src.height,Q,W,H,px,true);const g=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,zmAR())}catch(e){}done(r)},30);
  function done(r,err){if(job!==ocrJob)return; // scanner closed or a new photo meanwhile: not this photo's code
@@ -1957,7 +1967,7 @@ function readCode(){if(!quad||manual||!pending)return;if(reading)return;pending=
   // A failed or unknown re-read (corners moved, Auto-detect) never replaces a known code already read from this photo.
   else if((!r||!r.known)&&BY_CODE.has($('code').value.trim().toUpperCase()))codeChanged();
   else if(!r){showZoom(null);note('Code not found','Try a sharper, closer photo, or type it in')}
-  else{lastCands=r.cands;lastCandsFor=r.code;$('code').value=r.code;showZoom(r.zoom);codeChanged();if(r.code.includes('?'))note('Partly read',$('sugg').hidden?'Fill in the ? by hand':'Pick a match below or fill in the ? by hand');
+  else{lastCands=r.cands;lastCandsFor=r.code;$('code').value=r.code;showZoom(r.zoom);codeChanged();if(r.kind==='region'&&r.cands.length){const g=GAMES[gameIndex(r.cands[0].c)];if(g){note(g[0],'Region not readable: pick it below');$('sugg').innerHTML=regionBtns(r.cands.map(x=>x.c),g[1]);$('sugg').hidden=false}}else if(r.kind==='clash')note('Label and code don\'t match','Pick the right one below');else if(r.code.includes('?'))note('Partly read',$('sugg').hidden?'Fill in the ? by hand':'Pick a match below or fill in the ? by hand');
    // Upright cart (ridge on top): the code runs down the left side, read top to bottom (label art upright). Once a real code is read,
    // turn the picture that way and keep it (Rotate 90° overrides). orient = quarter turns clockwise that put the code flat at the bottom.
    if(r.known&&!userRot){codeRot=true;const nr=(jr+7-(r.orient||0))%4;if(nr!==rot){rot=nr;draw();render(false)}}}
@@ -2105,7 +2115,8 @@ function findLot(F,img,say,cfg){
  else for(const l of S.slice(0,5))pass(l,all);
  out.looks=looks;return out.sort((p,q)=>{const a=mid(p.q),b=mid(q.q);return a[1]-b[1]||a[0]-b[0]})}
 // Reads the code of one cart (same steps as the app's scanner). S = {p,w,h} full-size photo.
-function readCart(OCR,S,Q,ar){const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,Q,W,H,px,true);const g=new Uint8Array(W*H);
+function readCart(OCR,S,Q,ar,RD){if(RD)try{return readLabel(RD,S,Q,ar,[0],warp,codeZoom)}catch(x){}
+ const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4);warp(S.p,S.w,S.h,Q,W,H,px,true);const g=new Uint8Array(W*H);
  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;
  let r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,ar);if(!r||!r.known)r=stripRead(OCR,S,Q,r,ar);
  return r&&{code:r.code,known:!!r.known,cands:r.cands||null,zoom:r.zoom||null}}
@@ -2114,19 +2125,19 @@ function readCart(OCR,S,Q,ar){const W=1000,H=1160,px=new Uint8ClampedArray(W*H*4
 const LCOL={miss:'#ff6fa8',own:'#9bbc0f',q:'#f5a623'},lotG=c=>c.k?gameIndex(c.k):undefined,
  lotSt=c=>{const g=lotG(c);return g!==undefined?(OWN_GAMES.has(g)?'own':'miss'):c.done?'q':''};
 function lotClear(){LT.job++;if(LT.w)for(const w of LT.w)w.terminate();LT.w=null;LT.src=null;LT.c=[];LT.sel=-1;LT.tab='miss';LT.busy=''}
-async function lotWorkers(){if(LT.w)return LT.w;const job=LT.job,ft=await fetch('finder.js').then(r=>{if(!r.ok)throw 0;return r.text()});if(job!==LT.job)return null;
+async function lotWorkers(){if(LT.w)return LT.w;const job=LT.job,[ft,ru]=await Promise.all([fetch('finder.js').then(r=>{if(!r.ok)throw 0;return r.text()}),readerURL()]);if(job!==LT.job)return null;
  const js=`${ft}\nconst DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};${[homog,warp,codeZoom,stripRead,findLot,readCart].map(f=>f.toString()).join('\n')}
 const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});const all=OCR.read;OCR.read=(g,w,h)=>all(g,w,h,[3]); // the finder already gives the upright cart
-const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let F=null;
+const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let F=null,RD=null;${ru?`try{importScripts('${ru}');RD=makeReader(READ,${JSON.stringify(gameCodes())})}catch(x){}`:''}
 onmessage=e=>{const d=e.data;try{if(d.img){if(!F){makeFinder(B(MODEL.wasm),B(MODEL.weights),MODEL.shapes);F=makeFinder.parts}
  const r=findLot(F,d.img,o=>postMessage({job:d.job,q:o.map(x=>x.q)}));postMessage({job:d.job,q:r.map(x=>x.q),end:1})}
- else{let r=null;try{r=readCart(OCR,d.S,d.Q,d.ar)}catch(x){}postMessage({job:d.job,i:d.i,r})}}catch(x){postMessage({job:d.job,err:1})}}`,u=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
+ else{let r=null;try{r=readCart(OCR,d.S,d.Q,d.ar,RD)}catch(x){}postMessage({job:d.job,i:d.i,r})}}catch(x){postMessage({job:d.job,err:1})}}`,u=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
  return LT.w=[0,1].map(()=>{const w=new Worker(u);w.onmessage=lotGot;w.onerror=()=>lotFail('The scanner could not start');return w})}
 function lotFail(t){LT.busy=t;drawLot()}
 function lotGot(e){const d=e.data;if(d.job!==LT.job||!LT.src)return;if(d.err)return lotFail('This needs iOS 16.4 or newer');
  if(d.q){const k=LT.src.k;LT.c=d.q.map(q=>({q:q.map(p=>[p[0]*k,p[1]*k]),k:'',code:'',s:[]}));LT.busy=d.end?LT.c.length?'':'No carts found':`Finding carts… ${LT.c.length}`;
   if(d.end){for(const c of LT.c)c.pic=lotPic(c);lotNext(0);lotNext(1)}return drawLot()}
- const c=LT.c[d.i],r=d.r;if(!c.hand&&r){c.code=r.code;if(BY_CODE.has(r.code))c.k=r.code;else{const seen=new Set();c.cands=r.cands;c.rd=r.code;c.s=(r.cands||[]).map(x=>x.c).filter(x=>{const g=gameIndex(x);return g!==undefined&&!seen.has(g)&&seen.add(g)}).slice(0,2)}}
+ const c=LT.c[d.i],r=d.r;if(!c.hand&&r){c.code=r.code;if(r.known||BY_CODE.has(r.code))c.k=r.code;else if(r.kind==='region'){c.k=r.cands[0].c;c.cands=r.cands;c.rd=r.code;c.reg=1}else{const seen=new Set();c.cands=r.cands;c.rd=r.code;c.s=(r.cands||[]).map(x=>x.c).filter(x=>{const g=gameIndex(x);return g!==undefined&&!seen.has(g)&&seen.add(g)}).slice(0,2)}}
  c.z=r&&r.zoom;c.done=1;lotNext(LT.w.indexOf(e.target));drawLot();if(LT.sel===d.i){if(c.hand)lotZoom(c);else lotDetail()}}
 function lotCut(c){const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]),x=Math.max(0,Math.floor(Math.min(...xs))-4),y=Math.max(0,Math.floor(Math.min(...ys))-4),s=LT.src.c,
   m=s.getContext('2d',{willReadFrequently:true}).getImageData(x,y,Math.min(s.width,Math.ceil(Math.max(...xs))+4)-x,Math.min(s.height,Math.ceil(Math.max(...ys))+4)-y);return {m,Q:c.q.map(p=>[p[0]-x,p[1]-y])}}
@@ -2180,7 +2191,7 @@ const lotIsCode=()=>/^DMG/i.test($('lC').value);
 function lotType(){const el=$('lC'),code=lotIsCode();el.classList.toggle('dmg',code);if(code)return lotCode();el.classList.remove('bad');lotTitle()}
 // One field: a title, until it starts with DMG; from then on a code. Same typing as the scanner (fmtCode: capitals, DMG- in front, second dash by itself) and the same matches for ? codes (suggest).
 // While a code is being typed, the codes in the list that start like it are offered too: up to 3 codes, or one row per game when more fit.
-function lotCode(){const c=LT.c[LT.sel],v=$('lC').value,r=v.slice(4);$('lC').classList.toggle('bad',!!r&&!CODE_RE.test(v));let l=suggest(v,c.cands,c.rd).map(x=>[x,x]);
+function lotCode(){const c=LT.c[LT.sel],v=$('lC').value,r=v.slice(4);$('lC').classList.toggle('bad',!!r&&!CODE_RE.test(v));if(c.reg&&v===c.rd&&lotG(c)!==undefined){$('lG').innerHTML=regionBtns(c.cands.map(x=>x.c),GAMES[lotG(c)][1]);$('lD').scrollTop=9999;return}let l=suggest(v,c.cands,c.rd).map(x=>[x,x]);
  if(!l.length&&r&&!v.includes('?')&&!BY_CODE.has(v)){const m=ALL_CODES.filter(x=>x.startsWith(v));if(m.length<=SUGG_MAX)l=m.map(x=>[x,x]);
   else{const seen=new Set();for(const x of m){const g=gameIndex(x);if(!seen.has(g)){seen.add(g);l.push([x,x.slice(0,x.lastIndexOf('-'))])}if(l.length===SUGG_MAX)break}}}
  lotOffer(l)}
