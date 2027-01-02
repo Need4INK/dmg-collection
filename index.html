@@ -524,15 +524,15 @@ html.live #gPh.rare .cart::after{animation:none} /* a finger on the photo still 
   <div class="seg" id="hhSeg"><button data-h="all">All <span></span></button><button data-h="link">Found <span></span></button><button data-h="r"><b id="hhR">Region</b> <span></span><i class="cv" aria-hidden="true"></i></button><div class="xf" id="hhX" hidden></div></div>
 </div>
 
-<!-- Lot check: one photo of many carts, compared with the collection -->
+<!-- Lot scanner: one or more photos of carts, compared with the collection -->
 <div class="scr app" id="lt">
   <div class="ll"><div class="bband brow" aria-hidden="true"><i class="bst"></i><span class="bcap">DMG LOT SCANNER</span></div><i class="bband bst brs" aria-hidden="true"></i>
-    <div class="lw"><canvas id="lv" role="img" aria-label="Lot photo with each cart marked"></canvas><div class="empty" id="lE"><label class="btn lcd" for="lF">Take or choose a photo</label><p>Many carts · labels up · full size</p></div></div></div>
-  <div class="ln"><label class="btn a" for="lF">New photo</label><div class="lp" id="lB" data-s=""><span id="lS"></span><i><b></b></i></div></div>
+    <div class="lw"><canvas id="lv" role="img" aria-label="Lot photo with each cart marked"></canvas><div class="empty" id="lE"><label class="btn lcd" for="lF">Take or choose photos</label><p>Many carts · labels up · full size</p></div></div></div>
+  <div class="ln"><label class="btn a" for="lF">New photos</label><div class="lp" id="lB" data-s=""><span id="lS"></span><i><b></b></i></div></div>
   <div class="card grow"><div id="lL"></div>
     <div id="lD" hidden><canvas id="lP" width="288" height="336"></canvas><div class="lt"><button id="lT"></button><span id="lO"></span><canvas id="lZ"></canvas></div><div class="lr"><input id="lC" placeholder="Type the title or DMG code" aria-label="Title or label code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div><div id="lG"></div></div></div>
   <div class="seg" id="lSeg"><button data-l="miss">Missing <span></span></button><button data-l="own">Owned <span></span></button><button data-l="q">Unread <span></span></button></div>
-  <input type="file" id="lF" accept="image/*">
+  <input type="file" id="lF" accept="image/*" multiple>
 </div>
 
 <button class="fab" id="fab" aria-label="Scan a cart">
@@ -2162,41 +2162,58 @@ function readCart(OCR,S,Q,ar,RD){if(RD)try{return readLabel(RD,S,Q,ar,[0],warp,c
  for(let i=0;i<W*H;i++)g[i]=(px[i*4]*77+px[i*4+1]*150+px[i*4+2]*29)>>8;
  let r=OCR.read(g,W,H);if(r)r.zoom=codeZoom(px,W,H,r,ar);if(!r||!r.known)r=stripRead(OCR,S,Q,r,ar);
  return r&&{code:r.code,known:!!r.known,cands:r.cands||null,zoom:r.zoom||null}}
+// Several photos lie side by side in the window and count as one lot (lotLay); they are gone through one after the other. LT.src = {w, h, P: photos, n: current one}.
+// Only the photo being read is held at full size (LT.full), the others as a smaller copy. Each cart: q = corners in the window's picture, f = corners in its full-size photo.
 // Photo -> findLot in a worker -> one read per cart in two workers -> compared with the games owned on this phone. A cart whose code isn't read
 // stays "unread", never "missing". Carts keep a code (k), not a list position, so edits to the game list can't mix them up.
 const LCOL={miss:'#ff6fa8',own:'#9bbc0f',q:'#f5a623'},lotG=c=>c.k?gameIndex(c.k):undefined,
  lotSt=c=>{const g=lotG(c);return g!==undefined?(OWN_GAMES.has(g)?'own':'miss'):c.done?'q':''};
-function lotClear(){LT.job++;if(LT.w)for(const w of LT.w)w.terminate();LT.w=null;LT.src=null;LT.c=[];LT.sel=-1;LT.tab='miss';LT.busy=''}
+function lotClear(){LT.job++;if(LT.w)for(const w of LT.w)w.terminate();LT.w=null;if(LT.src)for(const p of LT.src.P)if(p.url)URL.revokeObjectURL(p.url);LT.src=LT.full=null;LT.c=[];LT.sel=-1;LT.tab='miss';LT.busy=''}
 async function lotWorkers(){if(LT.w)return LT.w;const job=LT.job,[ft,ru]=await Promise.all([fetch('finder.js').then(r=>{if(!r.ok)throw 0;return r.text()}),readerURL()]);if(job!==LT.job)return null;
  const js=`${ft}\nconst DMG_GLYPHS=${JSON.stringify(DMG_GLYPHS)};${[homog,warp,codeZoom,stripRead,findLot,readCart].map(f=>f.toString()).join('\n')}
 const OCR=(${makeOCR.toString()})();OCR.setCodes(${JSON.stringify(ALL_CODES)});const all=OCR.read;OCR.read=(g,w,h)=>all(g,w,h,[3]); // the finder already gives the upright cart
-const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let F=null,RD=null;${ru?`try{importScripts('${ru}');RD=makeReader(READ,${JSON.stringify(gameCodes())})}catch(x){}`:''}
-onmessage=e=>{const d=e.data;try{if(d.img){if(!F){makeFinder(B(MODEL.wasm),B(MODEL.weights),MODEL.shapes);F=makeFinder.parts}
- const r=findLot(F,d.img,o=>postMessage({job:d.job,q:o.map(x=>x.q)}));postMessage({job:d.job,q:r.map(x=>x.q),end:1})}
+const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let F=null,one=null,RD=null;${ru?`try{importScripts('${ru}');RD=makeReader(READ,${JSON.stringify(gameCodes())})}catch(x){}`:''}
+onmessage=e=>{const d=e.data;try{if(d.img){if(!F){one=makeFinder(B(MODEL.wasm),B(MODEL.weights),MODEL.shapes);F=makeFinder.parts}
+ // quick look first, as in the cart scanner: a cart that fills the photo is the only one; otherwise its size tells what to look for
+ const f=one(d.img),sure=f&&f.q&&f.s>=9,q=sure?f.q:[],area=Math.abs(q.reduce((t,a,i)=>t+a[0]*q[(i+1)%4][1]-q[(i+1)%4][0]*a[1],0))/2;
+ const r=sure&&area>.42*d.img.width*d.img.height?[f]:findLot(F,d.img,o=>postMessage({job:d.job,q:o.map(x=>x.q)}),sure?{first:{q:f.q,s:f.s,P:[]}}:null);postMessage({job:d.job,q:r.map(x=>x.q),end:1})}
  else{let r=null;try{r=readCart(OCR,d.S,d.Q,d.ar,RD)}catch(x){}postMessage({job:d.job,i:d.i,r})}}catch(x){postMessage({job:d.job,err:1})}}`,u=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
  return LT.w=[0,1].map(()=>{const w=new Worker(u);w.onmessage=lotGot;w.onerror=()=>lotFail('The scanner could not start');return w})}
 function lotFail(t){LT.busy=t;drawLot()}
-function lotGot(e){const d=e.data;if(d.job!==LT.job||!LT.src)return;if(d.err)return lotFail('This needs iOS 16.4 or newer');
- if(d.q){const k=LT.src.k;LT.c=d.q.map(q=>({q:q.map(p=>[p[0]*k,p[1]*k]),k:'',code:'',s:[]}));LT.busy=d.end?LT.c.length?'':'No carts found':`Finding carts… ${LT.c.length}`;
-  if(d.end){for(const c of LT.c)c.pic=lotPic(c);lotNext(0);lotNext(1)}return drawLot()}
+function lotGot(e){const d=e.data;if(d.job!==LT.job||!LT.src)return;if(d.err)return lotFail('This needs iOS 16.4 or newer');const S=LT.src,p=S.P[S.n];
+ if(d.q){LT.c.length=p.from;for(const q of d.q){const f=q.map(a=>[a[0]*p.k,a[1]*p.k]);LT.c.push({f,q:f.map(a=>[p.x+a[0]*p.s,p.y+a[1]*p.s]),k:'',code:'',s:[],tmp:!d.end})}
+  const n=LT.c.length;LT.busy=!d.end?`Finding carts… ${n}`:'';if(d.end){p.found=1;for(let i=p.from;i<n;i++)LT.c[i].pic=lotPic(LT.c[i]);if(n===p.from)return lotPhoto();lotNext(0);lotNext(1)}return drawLot()}
  const c=LT.c[d.i],r=d.r;if(!c.hand&&r){c.code=r.code;if(r.known||BY_CODE.has(r.code))c.k=r.code;else if(r.kind==='region'){c.k=r.cands[0].c;c.cands=r.cands;c.rd=r.code;c.reg=1}else{const seen=new Set();c.cands=r.cands;c.rd=r.code;c.s=(r.cands||[]).map(x=>x.c).filter(x=>{const g=gameIndex(x);return g!==undefined&&!seen.has(g)&&seen.add(g)}).slice(0,2)}}
- c.z=r&&r.zoom;c.done=1;lotNext(LT.w.indexOf(e.target));drawLot();if(LT.sel===d.i){if(c.hand)lotZoom(c);else lotDetail()}}
-function lotCut(c){const xs=c.q.map(p=>p[0]),ys=c.q.map(p=>p[1]),x=Math.max(0,Math.floor(Math.min(...xs))-4),y=Math.max(0,Math.floor(Math.min(...ys))-4),s=LT.src.c,
-  m=s.getContext('2d',{willReadFrequently:true}).getImageData(x,y,Math.min(s.width,Math.ceil(Math.max(...xs))+4)-x,Math.min(s.height,Math.ceil(Math.max(...ys))+4)-y);return {m,Q:c.q.map(p=>[p[0]-x,p[1]-y])}}
+ c.z=r&&r.zoom;if(!c.z)lotStrip(c);c.done=c.back=1;lotNext(LT.w.indexOf(e.target));if(LT.sel===d.i){if(c.hand)lotZoom(c);else lotDetail()}
+ if(LT.c.every(x=>x.back))lotPhoto();else drawLot()}
+function lotCut(c){const xs=c.f.map(p=>p[0]),ys=c.f.map(p=>p[1]),x=Math.max(0,Math.floor(Math.min(...xs))-4),y=Math.max(0,Math.floor(Math.min(...ys))-4),s=LT.full,
+  m=s.getContext('2d',{willReadFrequently:true}).getImageData(x,y,Math.min(s.width,Math.ceil(Math.max(...xs))+4)-x,Math.min(s.height,Math.ceil(Math.max(...ys))+4)-y);return {m,Q:c.f.map(p=>[p[0]-x,p[1]-y])}}
 function lotNext(w){const i=LT.c.findIndex(c=>!c.sent);if(i<0)return;LT.c[i].sent=1;const {m,Q}=lotCut(LT.c[i]);LT.w[w].postMessage({job:LT.job,i,S:{p:m.data,w:m.width,h:m.height},Q,ar:($('lt').clientWidth-166)/30},[m.data.buffer])}
 function lotPic(c){const {m,Q}=lotCut(c),o=new ImageData(192,224),k=document.createElement('canvas');warp(m.data,m.width,m.height,Q,192,224,o.data);k.width=192;k.height=224;k.getContext('2d').putImageData(o,0,0);return k}
-$('lF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lotClear();LT.busy='Finding carts…';drawLot();const job=LT.job,url=URL.createObjectURL(f),im=new Image();
- im.onerror=()=>{URL.revokeObjectURL(url);if(job===LT.job)lotFail('Could not open this photo')};
- im.onload=async()=>{if(job!==LT.job)return URL.revokeObjectURL(url);const w=im.naturalWidth,h=im.naturalHeight,z=Math.min(1,Math.sqrt(16e6/(w*h))),c=document.createElement('canvas'); // iPhone canvas limit
-  c.width=Math.round(w*z);c.height=Math.round(h*z);const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
-  let k=1;while(Math.max(c.width,c.height)/k>MAXSRC*1.05)k*=2;const t=document.createElement('canvas');t.width=Math.round(c.width/k);t.height=Math.round(c.height/k); // finding on a smaller copy, reading on the full one
-  const tg=t.getContext('2d',{willReadFrequently:true});tg.imageSmoothingQuality='high';tg.drawImage(c,0,0,t.width,t.height);const d=tg.getImageData(0,0,t.width,t.height);LT.src={c,k};lotFit();drawLot();
-  let W=null;try{W=await lotWorkers()}catch(x){if(job===LT.job)lotFail('The scanner could not start');return}if(W&&job===LT.job)W[0].postMessage({job,img:{data:d.data,width:d.width,height:d.height}},[d.data.buffer])};im.src=url});
+const LMAX=20; // photos in one go
+const lotCanvas=(im,w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);return c};
+// Rows of photos, each row filling the width; the number of rows that shows the smallest photo biggest wins.
+function lotLay(P){const v=$('lv'),n=P.length,W=n>1?4000:P[0].fw,gap=n>1?40:0;let best=null;
+ for(let r=1;r<=n;r++){let y=0,i=0;const at=[];for(let a=0;a<r;a++){const m=Math.floor(n/r)+(a<n%r?1:0),row=P.slice(i,i+m),h=(W-gap*(m-1))/row.reduce((t,p)=>t+p.fw/p.fh,0);let x=0;for(const p of row){const w=h*p.fw/p.fh;at.push([x,y,w,h]);x+=w+gap}y+=h+gap;i+=m}
+  const H=y-gap,z=Math.min(v.clientWidth/W,v.clientHeight/H),m=Math.min(...at.map(a=>a[2]*a[3]))*z*z;if(!best||m>best.m)best={m,H,at}}
+ P.forEach((p,i)=>{[p.x,p.y,p.w,p.h]=best.at[i];p.s=p.w/p.fw});return {w:W,h:best.H,P,n:-1}}
+$('lF').addEventListener('change',async e=>{const more=e.target.files.length>LMAX,fs=[...e.target.files].slice(0,LMAX);e.target.value='';if(!fs.length)return;lotClear();LT.busy='Finding carts…';drawLot();const job=LT.job;
+ const P=(await Promise.all(fs.map(f=>new Promise(ok=>{const url=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(url);ok(null)};
+  im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight,z=Math.min(1,Math.sqrt(16e6/(w*h)));ok({im,url,fw:Math.round(w*z),fh:Math.round(h*z)})};im.src=url})))).filter(Boolean); // iPhone canvas limit
+ if(job!==LT.job){for(const p of P)URL.revokeObjectURL(p.url);return}if(!P.length)return lotFail('Could not open this photo');
+ LT.src=lotLay(P);LT.src.cut=more;lotFit();
+ if(P.length>1)for(const p of P){const z=Math.min(1,Math.sqrt(12e6/P.length/(p.fw*p.fh)));p.c=lotCanvas(p.im,p.fw*z,p.fh*z);drawLot();await new Promise(r=>setTimeout(r));if(job!==LT.job)return}
+ lotPhoto()});
+// Next photo: full size in, carts found, each one read; then the one after it.
+async function lotPhoto(){const S=LT.src,p=S.P[++S.n],job=LT.job;if(!p){LT.busy=LT.c.length?'':'No carts found';if(S.P.length>1)LT.full=null;return drawLot()}
+ p.from=LT.c.length;LT.busy=`Finding carts… ${p.from||''}`;LT.full=lotCanvas(p.im,p.fw,p.fh);if(S.P.length===1)p.c=LT.full;URL.revokeObjectURL(p.url);p.url=p.im=null;
+ p.k=1;while(Math.max(p.fw,p.fh)/p.k>MAXSRC*1.05)p.k*=2;const t=lotCanvas(LT.full,p.fw/p.k,p.fh/p.k),d=t.getContext('2d').getImageData(0,0,t.width,t.height);drawLot(); // finding on a smaller copy, reading on the full one
+ let W=null;try{W=await lotWorkers()}catch(x){if(job===LT.job)lotFail('The scanner could not start');return}if(W&&job===LT.job)W[0].postMessage({job,img:{data:d.data,width:d.width,height:d.height}},[d.data.buffer])}
 // Photo: pan, pinch, tap a cart
 function lotBox(a,b,c,d,p){const v=$('lv'),W=v.clientWidth,H=v.clientHeight,V=LT.V;V.s=Math.min((W-2*p)/(c-a),(H-2*p)/(d-b));V.x=W/2-V.s*(a+c)/2;V.y=H/2-V.s*(b+d)/2}
-function lotFit(){if(LT.src)lotBox(0,0,LT.src.c.width,LT.src.c.height,0)}
+function lotFit(){if(LT.src)lotBox(0,0,LT.src.w,LT.src.h,0)}
 function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v.getContext('2d'),V=LT.V;v.width=Math.round(v.clientWidth*d);v.height=Math.round(v.clientHeight*d);if(!LT.src)return;g.fillStyle='#c4c2bc';g.fillRect(0,0,v.width,v.height);
- g.setTransform(d*V.s,0,0,d*V.s,d*V.x,d*V.y);g.imageSmoothingQuality='high';g.drawImage(LT.src.c,0,0);g.lineJoin='round';
+ g.setTransform(d*V.s,0,0,d*V.s,d*V.x,d*V.y);g.imageSmoothingQuality='high';for(const p of LT.src.P)if(p.c)g.drawImage(p.c,p.x,p.y,p.w,p.h);g.lineJoin='round';
  // Drawn from least to most important, so where carts touch the missing outlines stay on top (only the opened cart's white one is above them).
  const rank=i=>i===LT.sel?4:['own','','q','miss'].indexOf(lotSt(LT.c[i]));
  LT.c.map((c,i)=>i).sort((a,b)=>rank(a)-rank(b)).forEach(i=>{const c=LT.c[i],at=inCart(c.q),st=lotSt(c),on=i===LT.sel,k=(on?4.5:st==='miss'?3.2:2)/V.s;g.beginPath();[[0,0],[.914,0],[.914,.047],[1,.047],[1,1],[0,1]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...at(...p)));g.closePath();
@@ -2208,15 +2225,15 @@ function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v
  v.addEventListener('pointerdown',e=>{if(!LT.src)return;try{v.setPointerCapture(e.pointerId)}catch(x){}if(!P.size){mv=0;multi=false}P.set(e.pointerId,pt(e));if(P.size>1)multi=true});
  v.addEventListener('pointermove',e=>{const a=P.get(e.pointerId),V=LT.V;if(!a||!LT.src)return;const b=pt(e),o=[...P].find(([k])=>k!==e.pointerId);mv+=Math.hypot(b[0]-a[0],b[1]-a[1]);
   if(o){const q=o[1],s=Math.min(6,Math.max(.02,V.s*dist(b,q)/Math.max(1,dist(a,q)))),f=s/V.s;V.x=b[0]-(a[0]-V.x)*f;V.y=b[1]-(a[1]-V.y)*f;V.s=s}else if(mv>6){V.x+=b[0]-a[0];V.y+=b[1]-a[1]}P.set(e.pointerId,b);
-  const W=v.clientWidth,H=v.clientHeight,w=LT.src.c.width*V.s,h=LT.src.c.height*V.s;if(w<W&&h<H)lotFit();else{V.x=w<W?(W-w)/2:Math.min(0,Math.max(W-w,V.x));V.y=h<H?(H-h)/2:Math.min(0,Math.max(H-h,V.y))}lotPaint()});
+  const W=v.clientWidth,H=v.clientHeight,w=LT.src.w*V.s,h=LT.src.h*V.s;if(w<W&&h<H)lotFit();else{V.x=w<W?(W-w)/2:Math.min(0,Math.max(W-w,V.x));V.y=h<H?(H-h)/2:Math.min(0,Math.max(H-h,V.y))}lotPaint()});
  const up=e=>{if(!P.delete(e.pointerId)||e.type==='pointercancel'||P.size||multi||mv>6||!LT.src)return;const b=pt(e),x=(b[0]-LT.V.x)/LT.V.s,y=(b[1]-LT.V.y)/LT.V.s,
-   i=LT.c.findIndex(c=>c.q.every((a,n)=>{const d=c.q[(n+1)%4];return (d[0]-a[0])*(y-a[1])-(d[1]-a[1])*(x-a[0])>0}));lotPick(i!==LT.sel?i:-1)};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up)}
+   i=LT.c.findIndex(c=>!c.tmp&&c.q.every((a,n)=>{const d=c.q[(n+1)%4];return (d[0]-a[0])*(y-a[1])-(d[1]-a[1])*(x-a[0])>0}));lotPick(i!==LT.sel?i:-1)};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up)}
 // List and one cart
 function lotPick(i){const o=LT.c[LT.sel];if(o&&!o.k&&o.was)Object.assign(o,o.was);if(o)o.was=null; // left with an unfinished code: the earlier result stays
  LT.sel=i;if(i<0)lotFit();else{const q=LT.c[i].q,xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);lotBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),22)}drawLot();if(i>=0)lotDetail()}
 function drawLot(){if(cur!=='lt')return;lotPaint();const S=LT.c.map(lotSt),n=s=>S.filter(x=>x===s).length,wait=n(''),sel=LT.sel>=0;$('lE').hidden=!!LT.src||/^Finding/.test(LT.busy);
- {const p=$('lB'),d=S.length-wait,f=/^Finding/.test(LT.busy);p.dataset.s=f?'find':LT.busy||!LT.src?'':wait?'read':'done';p.querySelector('b').style.width=f?'':LT.busy||!LT.src||!S.length?'0':d/S.length*100+'%'}
- $('lS').textContent=LT.busy||(!LT.src?'':wait?`Reading ${S.length-wait} / ${S.length}`:`${S.length} cart${S.length===1?'':'s'}`);
+ {const p=$('lB'),d=S.length-wait,N=LT.src?LT.src.P.length:1,f=/^Finding/.test(LT.busy);if(N>1&&(f||wait)){const q=LT.src.P[Math.max(0,LT.src.n)],m=S.length-(q.from||0);p.dataset.s='read';p.querySelector('b').style.width=(LT.src.n+(q.found?.5+.5*(1-wait/Math.max(1,m)):.1))/N*100+'%'}else{p.dataset.s=f?'find':LT.busy||!LT.src?'':wait?'read':'done';p.querySelector('b').style.width=f?'':LT.busy||!LT.src||!S.length?'0':d/S.length*100+'%'}}
+ const NP=LT.src?LT.src.P.length:1,cn=`${S.length} cart${S.length===1?'':'s'}`;$('lS').textContent=NP>1&&(wait||/^Finding/.test(LT.busy))?`Photo ${Math.max(0,LT.src.n)+1} of ${NP} · ${cn}`:LT.busy||(!LT.src?'':wait?`Reading ${S.length-wait} / ${S.length}`:NP>1?`${cn} in ${LT.src.cut?'the first ':''}${NP} photos`:cn);
  for(const b of $('lSeg').children){b.lastElementChild.textContent=LT.src?n(b.dataset.l):'';b.classList.toggle('on',b.dataset.l===LT.tab)}$('lL').hidden=sel;$('lD').hidden=!sel;if(sel)return;
  const L=$('lL'),y=L.scrollTop;L.innerHTML=LT.c.map((c,i)=>{if(S[i]!==LT.tab)return '';const g=lotG(c),m=gameIndex(c.s[0]||'');return `<button class="li" data-i="${i}"><canvas width="108" height="123"></canvas><span><b>${esc(g!==undefined?GAMES[g][0]:m!==undefined?GAMES[m][0]+'?':'Not read')}</b><small>${esc(c.code||(g!==undefined?'Picked by title':'Tap to pick the game'))}</small></span></button>`}).join('')
   ||(LT.src&&!LT.busy&&!wait?`<p class="hhn">${{miss:'Nothing missing in this lot',own:'No owned games in this lot',q:'Every cart was read'}[LT.tab]}</p>`:LT.src||LT.busy?'':'<p class="hhn">No carts yet</p>');
