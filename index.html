@@ -2144,7 +2144,9 @@ function lotBox(a,b,c,d,p){const v=$('lv'),W=v.clientWidth,H=v.clientHeight,V=LT
 function lotFit(){if(LT.src)lotBox(0,0,LT.src.c.width,LT.src.c.height,0)}
 function lotPaint(){const v=$('lv'),d=Math.min(3,window.devicePixelRatio||1),g=v.getContext('2d'),V=LT.V;v.width=Math.round(v.clientWidth*d);v.height=Math.round(v.clientHeight*d);if(!LT.src)return;
  g.setTransform(d*V.s,0,0,d*V.s,d*V.x,d*V.y);g.imageSmoothingQuality='high';g.drawImage(LT.src.c,0,0);g.lineJoin='round';
- LT.c.forEach((c,i)=>{const at=inCart(c.q),st=lotSt(c),on=i===LT.sel,k=(on?4.5:st==='miss'?3.2:2)/V.s;g.beginPath();[[0,0],[.914,0],[.914,.047],[1,.047],[1,1],[0,1]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...at(...p)));g.closePath();
+ // Drawn from least to most important, so where carts touch the missing outlines stay on top (only the opened cart's white one is above them).
+ const rank=i=>i===LT.sel?4:['own','','q','miss'].indexOf(lotSt(LT.c[i]));
+ LT.c.map((c,i)=>i).sort((a,b)=>rank(a)-rank(b)).forEach(i=>{const c=LT.c[i],at=inCart(c.q),st=lotSt(c),on=i===LT.sel,k=(on?4.5:st==='miss'?3.2:2)/V.s;g.beginPath();[[0,0],[.914,0],[.914,.047],[1,.047],[1,1],[0,1]].forEach((p,n)=>g[n?'lineTo':'moveTo'](...at(...p)));g.closePath();
   if(st==='own'&&!on){g.fillStyle='rgba(20,18,24,.62)';g.fill()}g.lineWidth=k+2/V.s;g.strokeStyle='rgba(0,0,0,.55)';g.stroke();g.lineWidth=k;g.strokeStyle=on?'#fff':LCOL[st]||'#e9e7e2';g.stroke();
   if(on||st!=='own'&&st!=='q')return;const [x,y]=at(.5,.5),r=11/V.s;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=LCOL[st];g.fill();g.fillStyle=g.strokeStyle='#141216';
   if(st==='q'){g.font=`700 ${16/V.s}px Jost,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('?',x,y+r*.08)}
